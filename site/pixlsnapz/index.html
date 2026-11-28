@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PixlSnapz: measure anything on your screen</title>
+  <meta name="description" content="PixlSnapz is a free, open source screen ruler for macOS: distances, areas that snap to their content, guides, rulers, and colors, from the menu bar.">
+  <script src="theme.js"></script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header>
+    <div class="bar">
+      <a class="brand" href="./"><img src="favicon.svg" alt=""><span>PixlSnapz</span></a>
+      <nav aria-label="Pages">
+        <a href="./" aria-current="page">Home</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+      </nav>
+      <div class="theme">
+        <label for="theme">Theme</label>
+        <select id="theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="high-contrast">High contrast</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div>
+        <h1>PixlSnapz</h1>
+        <p class="lead">Measure anything on your screen, from the menu bar: press a shortcut, move the pointer, and see the distance to the nearest edge in every direction. Drag over a button or an icon and the box snaps to its exact bounds.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/houseofmackee/pixlsnapz/releases/latest">Download PixlSnapz</a>
+          <a class="button secondary" href="https://github.com/houseofmackee/pixlsnapz">Source code on GitHub</a>
+        </div>
+        <p class="note">Free and open source. For Macs with Apple silicon, macOS 14 or later, in English, German, French, and Spanish. Or install it with Homebrew: <code>brew install --cask houseofmackee/tap/pixlsnapz</code></p>
+      </div>
+      <img class="icon" src="icon-256.png" alt="The PixlSnapz app icon">
+    </section>
+
+    <figure class="shot wide">
+      <img src="screens/distances.webp" width="1200" height="750" alt="Measuring in an app window: lines run from the pointer to the nearest edges of a card's cover, labeled with the size between them">
+    </figure>
+
+    <section class="cards" aria-label="What PixlSnapz does">
+      <div class="card">
+        <h3>Measure</h3>
+        <p>Distances to the nearest edges, areas that snap to their content, lines with their angle, circles, and the angle between two lines, in points, pixels, millimeters, or inches.</p>
+      </div>
+      <div class="card">
+        <h3>Line things up</h3>
+        <p>Guides, the spacing around a box, smart guides that show what lines up, grids, floating rulers, and a design image laid over the real app.</p>
+      </div>
+      <div class="card">
+        <h3>Check colors</h3>
+        <p>A loupe with the color under the pointer, a color picker shortcut, contrast ratios with their WCAG grade, and palettes you can export as CSS, JSON, or Adobe swatches.</p>
+      </div>
+    </section>
+
+    <section class="tour" aria-labelledby="tour">
+      <h2 id="tour">A closer look</h2>
+      <div class="row">
+        <div class="text">
+          <h3>Boxes that snap</h3>
+          <p>Drag roughly over something and the box shrinks to its exact bounds. Keep as many boxes as you like, add guides with V and H, and copy any size as plain text, CSS, Tailwind, SwiftUI, or CGSize.</p>
+        </div>
+        <figure class="shot">
+          <img src="screens/areas.webp" width="1200" height="750" loading="lazy" alt="Two kept areas snapped to the New Project button and to a team member, with two guides along the cards' edges">
+        </figure>
+      </div>
+      <div class="row">
+        <div class="text">
+          <h3>Lines, angles, and circles</h3>
+          <p>Drag with Option for a line with its length and angle, start a line at the end of another for the angle between them, and press E for a circle with its radius and diameter. The loupe shows every pixel.</p>
+        </div>
+        <figure class="shot">
+          <img src="screens/tools.webp" width="1200" height="750" loading="lazy" alt="A line across three cards with its length and angle, a circle around an avatar with its radius and diameter, and the loupe over a cover's corner">
+        </figure>
+      </div>
+      <div class="row">
+        <div class="text">
+          <h3>Spacing at a glance</h3>
+          <p>Hold Option over a kept box to see how far it is from its neighbors, the guides, and the screen edges on every side. Gaps that match are marked with an equals sign.</p>
+        </div>
+        <figure class="shot">
+          <img src="screens/spacing.webp" width="1200" height="750" loading="lazy" alt="Three kept boxes over three cards, with the middle one showing a 24 point gap on each side, both marked equal">
+        </figure>
+      </div>
+      <div class="row">
+        <div class="text">
+          <h3>Smart guides</h3>
+          <p>While you draw or edit a box, dotted lines show where its edges and center line up with other boxes, and an equals sign marks boxes of the same width or height.</p>
+        </div>
+        <figure class="shot">
+          <img src="screens/guides.webp" width="1200" height="750" loading="lazy" alt="A box being drawn over a card, with dotted lines where its top, center, and bottom line up with the box beside it, and equals signs on boxes of the same size">
+        </figure>
+      </div>
+      <div class="row">
+        <div class="text">
+          <h3>Floating rulers</h3>
+          <p>Rulers that stay on screen while you work, at any angle, with a marker that follows the pointer. They come back where you left them after a restart.</p>
+        </div>
+        <figure class="shot">
+          <img src="screens/rulers.webp" width="1200" height="750" loading="lazy" alt="A level ruler along the top of three cards and an upright ruler beside them, both marking the pointer's position">
+        </figure>
+      </div>
+      <div class="row">
+        <div class="text">
+          <h3>Colors and palettes</h3>
+          <p>Every color you pick is kept with its hex, RGB, and HSL codes. Click one to copy it, compare two for their contrast, and save them as a palette.</p>
+        </div>
+        <figure class="shot">
+          <img src="screens/colors.webp" width="1120" height="944" loading="lazy" alt="The Colors window listing seven recent colors with their codes, and the contrast of the last two clicked, 17.73 to 1, AAA">
+        </figure>
+      </div>
+    </section>
+
+    <section class="panel prose" aria-labelledby="automation">
+      <h2 id="automation">Works with your other tools</h2>
+      <p>Measuring, picking a color, and opening a ruler are actions in the Shortcuts app, and <code>pixlsnapz://</code> links and the <code>pixlsnapz</code> command line tool start them from launchers and scripts. Save the boxes and guides of a layout as a set to check it again after a change, and press &#8984;E to send an area, with its measurements, to <a href="https://app.mmg-staging.com/cleanshotz/">CleanShotZ</a> to annotate. Every tool has a single-key shortcut, and VoiceOver reads each measurement.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="bar">
+      <span>PixlSnapz by houseofmackee</span>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="terms.html">Terms of use</a>
+      <a href="https://github.com/houseofmackee/pixlsnapz/issues">Support</a>
+      <a href="https://github.com/houseofmackee/pixlsnapz#license">License (MIT or Apache 2.0)</a>
+      <p class="notice">PixlSnapz is an independent project. It is not affiliated with, endorsed by, or connected to PixelSnap or its makers.</p>
+    </div>
+  </footer>
+</body>
+</html>
