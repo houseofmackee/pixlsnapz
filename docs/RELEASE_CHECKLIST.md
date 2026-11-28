@@ -36,6 +36,8 @@ Work through this for every release, on an Apple silicon Mac.
 - [ ] ⌃ highlights a window (and, with Snap to Buttons and Fields and Accessibility allowed, a button); ⇧S and ⇧R save and load a set; ⇧F follows a scrolling page.
 - [ ] ⇧⌘2 picks a color; the Colors window copies, compares, saves, edits (right-click a color), renames, and exports palettes; rulers move, resize, turn to any angle (⌥-drag on the end, ⌥ arrows), take the arrow keys, let clicks through beside a turned ruler, and come back after a restart; ⌃-drag keeps a box around two elements.
 - [ ] ⇧S takes a typed or pasted set name.
+- [ ] rem units follow the root font size; 0 sets and clears the origin; ⇧P cycles through HSB, LAB, and OKLCH; K shows the APCA Lc.
+- [ ] ⌥⌘C copies the text in a box (the first time can take up to a minute); ⌘P pins a box, which drags, fades, copies, and closes; ruler marks, dark look, 0.1° turns, and ⌃ snapping work.
 - [ ] Hold to measure starts and stops with the chosen keys, and the Shortcuts actions (Measure, Pick Color, New Ruler, Show Colors) run from the Shortcuts app.
 
 ## 4. Languages and accessibility
