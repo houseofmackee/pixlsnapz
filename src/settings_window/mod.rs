@@ -28,7 +28,7 @@ use recorder::*;
 
 const WIDTH: f64 = 580.0;
 /// Fits the tallest tab (Measuring) on any screen.
-const HEIGHT: f64 = 380.0;
+const HEIGHT: f64 = 412.0;
 const LABEL_WIDTH: f64 = 190.0;
 const ROW: f64 = 30.0;
 const KEY_ESCAPE: u16 = 53;
@@ -135,6 +135,7 @@ struct Controls {
     show_units: Retained<NSButton>,
     design_zoom: Retained<NSPopUpButton>,
     ppi: Retained<NSTextField>,
+    rem: Retained<NSTextField>,
     tolerance: Retained<NSSlider>,
     tolerance_value: Retained<NSTextField>,
     snap: Retained<NSButton>,
@@ -364,9 +365,10 @@ fn build(mtm: MainThreadMarker) -> SettingsWindow {
         login: checkbox("Launch at login", t, mtm),
         hints: checkbox("Show shortcut hints while measuring", t, mtm),
         units: popup(&units, t, mtm),
-        show_units: checkbox("Show units (pt, px, mm, in)", t, mtm),
+        show_units: checkbox("Show units (pt, px, rem, mm, in)", t, mtm),
         design_zoom: popup(&zooms, t, mtm),
         ppi: number_field(t, mtm),
+        rem: number_field(t, mtm),
         // SAFETY: the target outlives the window; the action exists on it.
         tolerance: unsafe {
             NSSlider::sliderWithValue_minValue_maxValue_target_action(
@@ -428,6 +430,7 @@ fn build(mtm: MainThreadMarker) -> SettingsWindow {
     l.plain(&c.show_units, 280.0);
     l.row("Design zoom:", &c.design_zoom, 160.0);
     l.row("Screen PPI (mm, in):", &c.ppi, 100.0);
+    l.row("Root font size (rem, pt):", &c.rem, 100.0);
     l.row("Edge tolerance:", &c.tolerance, 200.0);
     c.tolerance_value.setFrame(rect(LABEL_WIDTH + 240.0, l.top + 6.0, content.width - LABEL_WIDTH - 252.0, 18.0));
     l.view.addSubview(&c.tolerance_value);
@@ -504,6 +507,7 @@ pub fn refresh() {
         set_check(&c.show_units, s.show_units);
         let zoom = DESIGN_ZOOMS.iter().position(|z| *z == s.design_zoom).unwrap_or(2);
         c.design_zoom.selectItemAtIndex(zoom as isize);
+        c.rem.setStringValue(&ns(&number_text(s.rem_base)));
         c.ppi.setStringValue(&ns(&if s.screen_ppi > 0.0 { number_text(s.screen_ppi) } else { String::new() }));
         c.tolerance.setDoubleValue(f64::from(s.tolerance));
         c.tolerance_value.setStringValue(&ns(&tr(&s.tolerance_name())));
@@ -566,6 +570,7 @@ fn controls_changed() {
         s.show_units = is_on(&c.show_units);
         s.design_zoom = selected(&c.design_zoom, DESIGN_ZOOMS, s.design_zoom);
         s.screen_ppi = positive(&c.ppi, 0.0);
+        s.rem_base = positive(&c.rem, s.rem_base).max(1.0);
         s.tolerance = c.tolerance.doubleValue().round().clamp(0.0, 255.0) as u8;
         s.snap_areas = is_on(&c.snap);
         s.axes = selected(&c.axes, &AXES, s.axes);

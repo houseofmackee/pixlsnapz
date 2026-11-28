@@ -242,7 +242,8 @@ fn build_overlay(
     window.setContentView(Some(&view));
     let scale = shot.frame.width as f64 / size.width;
     let image = NSImage::initWithCGImage_size(NSImage::alloc(), &shot.image, size);
-    let measure = Scale::new(scale, shot.frame.width, shot.width_mm, settings.screen_ppi, settings.design_zoom);
+    let measure = Scale::new(scale, shot.frame.width, shot.width_mm, settings.screen_ppi, settings.design_zoom)
+        .with_rem(settings.rem_base);
     Overlay {
         window,
         view,

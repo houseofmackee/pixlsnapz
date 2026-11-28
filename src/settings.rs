@@ -70,13 +70,15 @@ pub enum Units {
     #[default]
     Points,
     Pixels,
+    /// CSS rem: points divided by the root font size (`rem_base`).
+    Rem,
     /// Real-world size on the display.
     Millimeters,
     Inches,
 }
 
 impl Units {
-    pub const ALL: [Units; 4] = [Units::Points, Units::Pixels, Units::Millimeters, Units::Inches];
+    pub const ALL: [Units; 5] = [Units::Points, Units::Pixels, Units::Rem, Units::Millimeters, Units::Inches];
 
     pub fn next(self) -> Units {
         let i = Units::ALL.iter().position(|u| *u == self).unwrap_or(0);
@@ -87,6 +89,7 @@ impl Units {
         match self {
             Units::Points => n!("Points"),
             Units::Pixels => n!("Pixels"),
+            Units::Rem => n!("CSS rem"),
             Units::Millimeters => n!("Millimeters"),
             Units::Inches => n!("Inches"),
         }
@@ -96,6 +99,7 @@ impl Units {
         match self {
             Units::Points => "pt",
             Units::Pixels => "px",
+            Units::Rem => "rem",
             Units::Millimeters => "mm",
             Units::Inches => "in",
         }
@@ -209,6 +213,8 @@ pub struct Settings {
     /// Pixels per inch of the displays, for millimeters and inches; 0 uses
     /// the size each display reports.
     pub screen_ppi: f64,
+    /// The root font size for rem, in points (CSS pixels).
+    pub rem_base: f64,
     pub grid: Grid,
     /// Square grid size, in points.
     pub grid_size: f64,
@@ -268,6 +274,7 @@ impl Default for Settings {
             loupe_zoom: 8,
             design_zoom: 100,
             screen_ppi: 0.0,
+            rem_base: 16.0,
             grid: Grid::Off,
             grid_size: 8.0,
             grid_columns: 12,

@@ -103,8 +103,14 @@
 /* src/overlay/draw.rs */
 "Click: copy color  ·  ⇧P format  ·  - + zoom  ·  Esc: cancel" = "Clic: copiar color  ·  ⇧P formato  ·  - + zoom  ·  Esc: cancelar";
 
+/* src/app/menu.rs, src/pins.rs */
+"Close All Pins" = "Cerrar todas las capturas fijadas";
+
 /* src/app/menu.rs */
 "Close All Rulers" = "Cerrar todas las reglas";
+
+/* src/pins.rs */
+"Close Pin" = "Cerrar captura fijada";
 
 /* src/rulers.rs */
 "Close Ruler" = "Cerrar regla";
@@ -137,10 +143,16 @@
 "Contrast: point at the other color and press K" = "Contraste: señala el otro color y pulsa K";
 
 /* src/overlay/actions.rs */
+"Copied 1 line of text" = "1 línea de texto copiada";
+
+/* src/overlay/actions.rs */
 "Copied average {text}" = "Promedio {text} copiado";
 
 /* src/overlay/actions.rs */
 "Copied contrast {text}" = "Contraste {text} copiado";
+
+/* src/overlay/actions.rs */
+"Copied {n} lines of text" = "{n} líneas de texto copiadas";
 
 /* src/i18n.rs, src/overlay/actions.rs, src/settings_window/colors.rs */
 "Copied {text}" = "{text} copiado";
@@ -157,6 +169,9 @@
 /* src/settings_window/mod.rs */
 "Copy colors as:" = "Copiar colores como:";
 
+/* src/pins.rs */
+"Copy Image" = "Copiar imagen";
+
 /* src/settings_window/mod.rs */
 "Copy sizes as:" = "Copiar tamaños como:";
 
@@ -165,6 +180,9 @@
 
 /* src/settings_window/colors.rs */
 "Could not export the colors" = "No se pudieron exportar los colores";
+
+/* src/overlay/actions.rs */
+"Could not read the text" = "No se pudo leer el texto";
 
 /* src/settings_window/colors.rs */
 "Could not rename the palette" = "No se pudo cambiar el nombre de la paleta";
@@ -185,7 +203,13 @@
 "CSS custom properties" = "Propiedades personalizadas de CSS";
 
 /* src/settings.rs */
+"CSS rem" = "rem de CSS";
+
+/* src/settings.rs */
 "Cyan" = "Cian";
+
+/* src/rulers.rs */
+"Dark Ruler" = "Regla oscura";
 
 /* src/units.rs */
 "degrees" = "grados";
@@ -233,13 +257,19 @@
 "Direction" = "Dirección";
 
 /* src/overlay/draw.rs */
-"Drag a handle: edit  ·  ⌥ over a box: spacing  ·  ⌃-click: window  ·  V H: guides  ·  ⌥ arrows: next edge  ·  X: directions  ·  Scroll or [ ]: tolerance  ·  N smooth edges" = "Arrastrar un tirador: editar  ·  ⌥ sobre un área: espacios  ·  ⌃-clic: ventana  ·  V H: guías  ·  ⌥ flechas: siguiente borde  ·  X: direcciones  ·  Desplazar o [ ]: tolerancia  ·  N bordes suaves";
+"Drag a handle: edit  ·  ⌥ over a box: spacing  ·  ⌃-click: window  ·  V H: guides  ·  0 origin  ·  ⌥ arrows: next edge  ·  X: directions  ·  Scroll or [ ]: tolerance  ·  N smooth edges" = "Arrastrar un tirador: editar  ·  ⌥ sobre un área: espacios  ·  ⌃-clic: ventana  ·  V H: guías  ·  0 origen  ·  ⌥ flechas: siguiente borde  ·  X: direcciones  ·  Desplazar o [ ]: tolerancia  ·  N bordes suaves";
 
 /* src/overlay/actions.rs */
 "Drag over an area first" = "Primero arrastra sobre un área";
 
 /* src/overlay/draw.rs */
 "Drag: area  ·  ⌘/right-drag: no snap  ·  ⌥-drag or L: line (from a line's end: angle)  ·  E: circle  ·  ⇧: crosshair, square, 45°  ·  Click: keep" = "Arrastrar: área  ·  ⌘/arrastrar con clic derecho: sin ajuste  ·  ⌥-arrastrar o L: línea (desde el final de una línea: ángulo)  ·  E: círculo  ·  ⇧: retícula, cuadrado, 45°  ·  Clic: conservar";
+
+/* src/overlay/actions.rs */
+"Draw a box around the text first" = "Primero dibuja un área alrededor del texto";
+
+/* src/overlay/actions.rs */
+"Draw a box around what to pin first" = "Primero dibuja un área alrededor de lo que quieres fijar";
 
 /* src/settings_window/mod.rs */
 "Draw the measurements into screenshots" = "Dibujar las medidas en las capturas";
@@ -448,6 +478,9 @@
 /* src/app/menu.rs */
 "No Sets Yet: ⇧S Saves One While Measuring" = "Aún no hay conjuntos: ⇧S guarda uno al medir";
 
+/* src/overlay/actions.rs */
+"No text found in the box" = "No se encontró texto en el área";
+
 /* src/settings_window/mod.rs */
 "None" = "Ninguno";
 
@@ -484,6 +517,12 @@
 /* src/settings.rs */
 "Orange" = "Naranja";
 
+/* src/overlay/session.rs */
+"Origin cleared" = "Origen borrado";
+
+/* src/overlay/session.rs */
+"Origin set: positions are measured from here (0 clears it)" = "Origen fijado: las posiciones se miden desde aquí (0 lo borra)";
+
 /* src/settings_window/colors.rs */
 "Palette" = "Paleta";
 
@@ -495,6 +534,12 @@
 
 /* src/settings.rs */
 "Pink" = "Rosa";
+
+/* src/pins.rs */
+"Pinned screenshot" = "Captura fijada";
+
+/* src/overlay/actions.rs */
+"Pinned: drag it anywhere, scroll to fade it, double-click to close it" = "Fijada: arrástrala a cualquier sitio, desplaza para atenuarla, haz doble clic para cerrarla";
 
 /* src/settings.rs */
 "Pixels" = "Píxeles";
@@ -541,6 +586,9 @@
 /* src/units.rs */
 "radius" = "radio";
 
+/* src/overlay/actions.rs */
+"Reading the text…" = "Leyendo el texto…";
+
 /* src/app/menu.rs, src/settings_window/colors.rs */
 "Recent Colors" = "Colores recientes";
 
@@ -561,6 +609,9 @@
 
 /* src/overlay/draw.rs */
 "Return: save  ·  Esc: cancel" = "Retorno: guardar  ·  Esc: cancelar";
+
+/* src/settings_window/mod.rs */
+"Root font size (rem, pt):" = "Fuente raíz (rem, pt):";
 
 /* src/rulers.rs */
 "Rotate" = "Girar";
@@ -625,6 +676,9 @@
 /* src/app/menu.rs */
 "Show Loupe" = "Mostrar lupa";
 
+/* src/rulers.rs */
+"Show Marks" = "Mostrar marcas";
+
 /* src/app/menu.rs */
 "Show Shortcut Hints" = "Mostrar indicaciones de atajos";
 
@@ -641,7 +695,7 @@
 "Show Units" = "Mostrar unidades";
 
 /* src/settings_window/mod.rs */
-"Show units (pt, px, mm, in)" = "Mostrar unidades (pt, px, mm, in)";
+"Show units (pt, px, rem, mm, in)" = "Mostrar unidades (pt, px, rem, mm, in)";
 
 /* src/app/menu.rs */
 "Show While Measuring" = "Mostrar al medir";
@@ -681,6 +735,9 @@
 
 /* macos/intents/Intents.swift */
 "Starts measuring on screen, optionally with a saved measurement set." = "Empieza a medir en pantalla, opcionalmente con un conjunto de medidas guardado.";
+
+/* src/overlay/actions.rs */
+"Still reading: the first time can take up to a minute" = "Todavía leyendo: la primera vez puede tardar hasta un minuto";
 
 /* src/rulers.rs */
 "Straighten" = "Enderezar";
@@ -755,4 +812,4 @@
 "{shortcut} is used by another app. Choose another one in PixlSnapz Settings (menu bar icon > Settings…); you can still start measuring from the menu bar." = "{shortcut} lo usa otra app. Elige otro en Ajustes de PixlSnapz (icono de la barra de menús > Ajustes…); aún puedes empezar a medir desde la barra de menús.";
 
 /* src/overlay/draw.rs */
-"⌘C copy  ·  T size format  ·  ⌘S ⇧⌘C screenshot  ·  ⌘E CleanShotZ  ·  M measurements in screenshots  ·  ⇧S ⇧R sets  ·  B keep on screen  ·  ⌫ remove  ·  C clear  ·  R restore  ·  ? hints  ·  Esc done" = "⌘C copiar  ·  T formato de tamaño  ·  ⌘S ⇧⌘C captura  ·  ⌘E CleanShotZ  ·  M medidas en capturas  ·  ⇧S ⇧R conjuntos  ·  B mantener en pantalla  ·  ⌫ quitar  ·  C borrar  ·  R restaurar  ·  ? indicaciones  ·  Esc terminar";
+"⌘C copy  ·  T size format  ·  ⌘S ⇧⌘C screenshot  ·  ⌘E CleanShotZ  ·  ⌥⌘C text  ·  ⌘P pin  ·  M measurements in screenshots  ·  ⇧S ⇧R sets  ·  B keep on screen  ·  ⌫ remove  ·  C clear  ·  R restore  ·  ? hints  ·  Esc done" = "⌘C copiar  ·  T formato de tamaño  ·  ⌘S ⇧⌘C captura  ·  ⌘E CleanShotZ  ·  ⌥⌘C texto  ·  ⌘P fijar  ·  M medidas en capturas  ·  ⇧S ⇧R conjuntos  ·  B mantener en pantalla  ·  ⌫ quitar  ·  C borrar  ·  R restaurar  ·  ? indicaciones  ·  Esc terminar";

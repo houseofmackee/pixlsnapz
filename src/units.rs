@@ -13,6 +13,8 @@ pub struct Scale {
     pub mm_per_px: f64,
     /// Design zoom: lengths are divided by it (1 for none).
     pub zoom: f64,
+    /// Points per rem (the root font size; 16 unless set).
+    pub rem_pt: f64,
 }
 
 impl Scale {
@@ -27,7 +29,15 @@ impl Scale {
             25.4 / 96.0
         };
         let zoom = if zoom_percent == 0 { 1.0 } else { f64::from(zoom_percent) / 100.0 };
-        Scale { px_per_pt, mm_per_px, zoom }
+        Scale { px_per_pt, mm_per_px, zoom, rem_pt: 16.0 }
+    }
+
+    /// The same scale with a root font size of `pt` points for rem.
+    pub fn with_rem(mut self, pt: f64) -> Scale {
+        if pt > 0.0 {
+            self.rem_pt = pt;
+        }
+        self
     }
 
     /// A length of `px` pixels in `units`.
@@ -35,16 +45,21 @@ impl Scale {
         let v = match units {
             Units::Pixels => px,
             Units::Points => px / self.px_per_pt,
+            Units::Rem => px / self.px_per_pt / self.rem_pt,
             Units::Millimeters => px * self.mm_per_px,
             Units::Inches => px * self.mm_per_px / 25.4,
         };
         v / self.zoom
     }
 
-    /// A length for display: one decimal (two for inches) when needed,
-    /// with the unit's suffix when `suffix` is set.
+    /// A length for display: one decimal (two for inches, three for rem)
+    /// when needed, with the unit's suffix when `suffix` is set.
     pub fn format(&self, px: f64, units: Units, suffix: bool) -> String {
-        let decimals = if units == Units::Inches { 100.0 } else { 10.0 };
+        let decimals = match units {
+            Units::Inches => 100.0,
+            Units::Rem => 1000.0,
+            _ => 10.0,
+        };
         let v = (self.value(px, units) * decimals).round() / decimals;
         // `Display` prints the shortest form: "20", "12.5", "0.5".
         let text = if v.fract() == 0.0 { format!("{}", v as i64) } else { format!("{v}") };
@@ -124,6 +139,7 @@ impl SizeFormat {
     pub fn format(self, w: &str, h: &str, units: Units) -> String {
         let css_unit = match units {
             Units::Points | Units::Pixels => "px",
+            Units::Rem => "rem",
             Units::Millimeters => "mm",
             Units::Inches => "in",
         };
@@ -193,6 +209,13 @@ mod tests {
         assert_eq!(SizeFormat::Plain.format("120", "48", Units::Points), "120 × 48");
         assert_eq!(SizeFormat::Css.format("120", "48.5", Units::Points), "width: 120px; height: 48.5px;");
         assert_eq!(SizeFormat::Css.format("31.9", "12.8", Units::Millimeters), "width: 31.9mm; height: 12.8mm;");
+        assert_eq!(SizeFormat::Tailwind.format("7.5", "3", Units::Rem), "w-[7.5rem] h-[3rem]");
+        // rem: points over the root font size (16, or as set), to three decimals.
+        let s = Scale::new(2.0, 0, 0.0, 0.0, 100);
+        assert_eq!(s.format(240.0, Units::Rem, true), "7.5 rem");
+        assert_eq!(s.format(28.0, Units::Rem, false), "0.875");
+        assert_eq!(s.with_rem(10.0).format(240.0, Units::Rem, false), "12");
+        assert_eq!(s.with_rem(0.0).format(32.0, Units::Rem, false), "1");
         assert_eq!(SizeFormat::Tailwind.format("120", "48", Units::Pixels), "w-[120px] h-[48px]");
         assert_eq!(SizeFormat::SwiftUI.format("120", "48", Units::Points), ".frame(width: 120, height: 48)");
         assert_eq!(SizeFormat::CGSize.format("120", "48", Units::Points), "CGSize(width: 120, height: 48)");

@@ -334,6 +334,99 @@ fn stamped_png(view: &OverlayView, rect: NSRect) -> Option<Vec<u8>> {
     Some(data.to_vec())
 }
 
+/// The box under the pointer, or else the last one: its pixels, and its
+/// top-left corner and size on screen (in points, origin at the bottom left).
+fn area_image() -> Option<(objc2_core_foundation::CFRetained<CGImage>, NSPoint, NSSize)> {
+    SESSION.with(|s| {
+        let s = s.borrow();
+        let s = s.as_ref()?;
+        let under = s.hover_px().and_then(|(x, y)| s.area_under(s.active, x, y)).map(|(_, r)| (s.active, r));
+        let (i, r) = under.or_else(|| s.last_area())?;
+        let o = &s.overlays[i];
+        let rect =
+            CGRect::new(CGPoint::new(r.x0 as f64, r.y0 as f64), CGSize::new(r.width() as f64, r.height() as f64));
+        let image = CGImage::with_image_in_rect(Some(&o.shot.image), rect)?;
+        let (pt, frame) = (o.rect_pt(r), o.window.frame());
+        let top_left = NSPoint::new(frame.origin.x + pt.origin.x, frame.origin.y + frame.size.height - pt.origin.y);
+        Some((image, top_left, pt.size))
+    })
+}
+
+/// Screenshot pixels on their way to the text recognition thread. A
+/// `CGImage` is immutable, so handing it to another thread is safe.
+struct SendImage(objc2_core_foundation::CFRetained<CGImage>);
+// SAFETY: see the type's documentation.
+unsafe impl Send for SendImage {}
+
+/// ⌥⌘C: copies the text in the box under the pointer (or the last box),
+/// recognized on the Mac. Vision runs on another thread (it waits for the
+/// main thread while loading its models, so running it here would hang),
+/// and a timer picks up the result.
+pub(super) fn copy_area_text() {
+    let Some((image, ..)) = area_image() else {
+        update(|s| s.toast(t!("Draw a box around the text first")));
+        return;
+    };
+    update(|s| s.toast(t!("Reading the text…")));
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let image = SendImage(image);
+    std::thread::spawn(move || {
+        let image = image;
+        let _ = tx.send(crate::ocr::recognize(&image.0).map_err(|e| format!("{e:#}")));
+    });
+    let ticks = std::cell::Cell::new(0u32);
+    let block = block2::RcBlock::new(move |timer: std::ptr::NonNull<objc2_foundation::NSTimer>| {
+        let result = match rx.try_recv() {
+            Ok(result) => result,
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                // The first time, macOS prepares its text recognition, which
+                // can take a minute: say so once, after three seconds.
+                ticks.set(ticks.get() + 1);
+                if ticks.get() == 60 {
+                    update(|s| s.toast(t!("Still reading: the first time can take up to a minute")));
+                }
+                return;
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => Err("the recognition thread stopped".into()),
+        };
+        // SAFETY: the timer calling this block.
+        unsafe { timer.as_ref() }.invalidate();
+        match result {
+            Ok(text) if !text.trim().is_empty() => {
+                set_clipboard_string(&text);
+                let n = text.lines().count();
+                let message = if n == 1 { t!("Copied 1 line of text") } else { t!("Copied {n} lines of text", n) };
+                if is_measuring() {
+                    update(|s| s.toast(message));
+                } else {
+                    announce(&message);
+                }
+            }
+            Ok(_) => update(|s| s.toast(t!("No text found in the box"))),
+            Err(e) => {
+                tracing::warn!("text recognition: {e}");
+                update(|s| s.toast(t!("Could not read the text")));
+            }
+        }
+    });
+    // SAFETY: a repeating timer on the main run loop; it stops itself.
+    let _ = unsafe { objc2_foundation::NSTimer::scheduledTimerWithTimeInterval_repeats_block(0.05, true, &block) };
+}
+
+/// ⌘P: pins the box under the pointer (or the last box, or else nothing)
+/// as a picture that floats above other windows, a little offset so it
+/// stands apart from what it shows.
+pub(super) fn pin_area() {
+    let Some(mtm) = MainThreadMarker::new() else { return };
+    let Some((image, top_left, size)) = area_image() else {
+        update(|s| s.toast(t!("Draw a box around what to pin first")));
+        return;
+    };
+    let image = objc2_app_kit::NSImage::initWithCGImage_size(objc2_app_kit::NSImage::alloc(), &image, size);
+    crate::pins::pin(image, NSPoint::new(top_left.x + 12.0, top_left.y - 12.0), mtm);
+    update(|s| s.toast(t!("Pinned: drag it anywhere, scroll to fade it, double-click to close it")));
+}
+
 pub(super) fn png_of(image: &CGImage, r: PxRect) -> Option<Vec<u8>> {
     let rect = CGRect::new(CGPoint::new(r.x0 as f64, r.y0 as f64), CGSize::new(r.width() as f64, r.height() as f64));
     let cropped = CGImage::with_image_in_rect(Some(image), rect)?;

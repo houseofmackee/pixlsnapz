@@ -14,11 +14,13 @@ General | button | Clear | Clear
 General | button | Open Settings File | Open Settings File
 Measuring | label | Units: |
 Measuring | popup | Points | Units
-Measuring | button | Show units (pt, px, mm, in) | Show units (pt, px, mm, in)
+Measuring | button | Show units (pt, px, rem, mm, in) | Show units (pt, px, rem, mm, in)
 Measuring | label | Design zoom: |
 Measuring | popup | 100% | Design zoom
 Measuring | label | Screen PPI (mm, in): |
 Measuring | field |  | Screen PPI (mm, in)
+Measuring | label | Root font size (rem, pt): |
+Measuring | field | 16 | Root font size (rem, pt)
 Measuring | label | Edge tolerance: |
 Measuring | slider | 8 | Edge tolerance
 Measuring | label | Low |

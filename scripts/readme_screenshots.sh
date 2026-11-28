@@ -182,8 +182,10 @@ shot rulers
 
 # 8. Settings, Measuring tab.
 stop_app
+# The rulers from the last step are saved; without this they come back.
+rm -f "$WORK/home/rulers.toml"
 start_app env PIXLSNAPZ_SHOW_SETTINGS=measuring
 sleep 1
-set -- $(osascript -e 'tell application "System Events" to tell (first process whose unix id is '"$APP_PID"') to get {position, size} of window 1' | tr -d ',')
+set -- $(osascript -e 'tell application "System Events" to tell (first process whose unix id is '"$APP_PID"') to get {position, size} of window "PixlSnapz Settings"' | tr -d ',')
 screencapture -x -R "$1,$2,$3,$4" "$OUT/settings.png"
 echo "Wrote $OUT/settings.png"

@@ -7,6 +7,25 @@ the GitHub release shows.
 
 ## [Unreleased]
 
+### Added
+
+- CSS rem as a unit, with a root font size in Settings (16 by default);
+  CSS and Tailwind sizes are copied in rem too.
+- Press 0 to set an origin: positions near the pointer and in the loupe
+  are then measured from it. 0 again, or C, clears it.
+- HSB, LAB, and OKLCH color formats, and the APCA contrast (Lc) next to
+  the WCAG ratio, in measuring and in the Colors window.
+- ⌥⌘C copies the text in a box, recognized on the Mac.
+- ⌘P pins a box as a picture that floats above other windows: drag it,
+  scroll to fade it, and double-click or press Esc to close it.
+- Rulers: marks at 1/4, 1/3, 1/2, 2/3, 3/4, and the golden ratio, a dark
+  look, turning by 0.1° with ⌃⌥ and the arrow keys, and ⌃ while moving or
+  resizing snaps to window edges.
+
+### Changed
+
+- The Settings window is a little taller, for the root font size.
+
 ## [0.3.2] - 2026-11-04
 
 ### Added

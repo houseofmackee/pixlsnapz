@@ -48,20 +48,20 @@ Apple silicon, macOS 14 Sonoma or later.
 - **One direction at a time**: press X to measure only horizontally or only vertically
 - **Crosshair**: hold ⇧ for lines across the whole screen, to check alignment
 - **Loupe**: a pixel grid magnifier next to the pointer, with the color and coordinates of the pixel under it; zoom from 4× to 32× with - and +
-- **Colors**: P copies the color under the pointer and ⌥P the average color of the last area, as hex, `rgb()`, `hsl()`, SwiftUI, or AppKit code (⇧P switches); the last 20 are under Recent Colors in the menu bar icon's menu
+- **Colors**: P copies the color under the pointer and ⌥P the average color of the last area, as hex, `rgb()`, `hsl()`, HSB, `lab()`, `oklch()`, SwiftUI, or AppKit code (⇧P switches); the last 20 are under Recent Colors in the menu bar icon's menu
 - **Color picker shortcut**: ⇧⌘2 (or Pick Color in the menu) shows just the loupe; a click copies the color under the pointer, without measuring
 - **Colors window and palettes**: Colors… in the menu lists the recent colors with their hex, RGB, and HSL codes; click one to copy it, and the last two clicked show their contrast. Save the recent colors as a named palette, right-click a color to add it to a palette (or to remove or move it within one), rename palettes, and export any list as CSS custom properties, JSON, or Adobe swatches (ASE)
 - **Hold to measure**: choose a pair of modifier keys in Settings (⌃⌥, ⌥⌘, or ⌃⌘); holding them on their own for a moment shows distances right away, and letting go stops
 - **Color vision**: ⇧Z shows the loupe as people with protanopia, deuteranopia, tritanopia, or achromatopsia see it
-- **Screenshots**: ⌘S saves the last area as a PNG on the Desktop (⇧⌘C copies it), with the measurements drawn in (M turns that off); hold ⌥ for padding around it. ⌘E opens it in [CleanShotZ](https://github.com/houseofmackee/cleanshotz) to annotate
+- **Screenshots**: ⌘S saves the last area as a PNG on the Desktop (⇧⌘C copies it), with the measurements drawn in (M turns that off); hold ⌥ for padding around it. ⌘E opens it in [CleanShotZ](https://github.com/houseofmackee/cleanshotz) to annotate. ⌘P pins the area as a picture that floats above other windows (drag it, scroll to fade it, double-click to close it), and ⌥⌘C copies the text in it, recognized on your Mac
 - **Copy sizes as code**: T switches what ⌘C copies: `120 × 48`, CSS (`width: 120px; height: 48px;`), Tailwind (`w-[120px] h-[48px]`), SwiftUI (`.frame(width: 120, height: 48)`), or `CGSize(width: 120, height: 48)`
 - **Design overlay**: lay a design image (such as a mockup exported at @2x) over the real app at 25% to 100% opacity, or as a difference that turns everything matching black; one image pixel is one screen pixel
 - **Freeze screen**: measure a still copy of the screen, so menus and animations stay put
 - **Live mode**: ⇧F finds edges in the screen as it changes (animations, video, scrolling) instead of the snapshot taken when measuring started
-- **Floating rulers**: Rulers in the menu opens rulers with tick marks in the chosen units that stay on screen while you work, at any angle; drag one to move it, drag its far end to change its length (with ⌥ to turn it, ⇧ snapping to 15°), and right-click it to turn it 90°, straighten it, change units, or close it. A clicked ruler also takes the arrow keys (⇧: ten points), ⌥ arrows to turn it by a degree (⇧: 15°), R to turn it 90°, and ⌫ to close. A red line follows the pointer with its position, clicks beside a turned ruler go through to what is underneath, and rulers come back where they were after a restart
+- **Floating rulers**: Rulers in the menu opens rulers with tick marks in the chosen units that stay on screen while you work, at any angle; drag one to move it, drag its far end to change its length (with ⌥ to turn it, ⇧ snapping to 15°), and right-click it to turn it 90°, straighten it, change units, or close it. A clicked ruler also takes the arrow keys (⇧: ten points), ⌥ arrows to turn it by a degree (⇧: 15°, ⌃: 0.1°), R to turn it 90°, and ⌫ to close; with ⌃, moving it or dragging its end snaps to window edges. Its menu adds marks at 1/4, 1/3, 1/2, 2/3, 3/4, and the golden ratio, and a dark look for dark backgrounds. A red line follows the pointer with its position, clicks beside a turned ruler go through to what is underneath, and rulers come back where they were after a restart
 - **Shortcuts actions**: Measure (optionally with a saved set), Pick Color, New Ruler, and Show Colors in the Shortcuts app, for automations and keyboard launchers, in every language PixlSnapz speaks
-- **Contrast checker**: press K on one color and K again on another to copy the WCAG contrast ratio and grade, such as `4.54:1  AA`; a live readout with both swatches follows the pointer in between
-- **Units**: points, pixels, millimeters, or inches (real sizes from what each display reports, or a PPI you set), optional unit labels, and the aspect ratio of areas (`16:9`)
+- **Contrast checker**: press K on one color and K again on another to copy the WCAG contrast ratio and grade with the newer APCA contrast (the first color as text, the second as its background), such as `4.54:1  AA  ·  Lc 72`; a live readout with both swatches follows the pointer in between
+- **Units**: points, pixels, CSS rem (with the root font size you set), millimeters, or inches (real sizes from what each display reports, or a PPI you set), optional unit labels, and the aspect ratio of areas (`16:9`). Press 0 to set an origin anywhere: positions are then measured from it
 - **Design zoom**: measure a design shown at 200% (or 25% to 400%) in its own units; D and ⇧D change it while measuring
 - **Grids**: press O for a square grid or a column layout grid (columns, gutter, and margin are adjustable), over the whole screen or inside the last area
 - **Keep on screen**: press B to stop measuring but leave the measurements up while you keep working; clicks go through them, and the next measuring session picks them up again
@@ -133,9 +133,11 @@ The menu bar icon's menu also has Pick Color, Measurement Sets, Rulers, Colors�
 | Return | Copy the last size and finish |
 | P | Copy the color under the pointer |
 | ⌥P | Copy the average color of the last area |
-| ⇧P | Switch the color format: hex, RGB, HSL, SwiftUI, AppKit |
+| ⇧P | Switch the color format: hex, RGB, HSL, HSB, LAB, OKLCH, SwiftUI, AppKit |
 | ⌘S / ⇧⌘C | Save / copy a screenshot of the last area (⌥: with padding) |
 | ⌘E | Open the last area, with its measurements, in CleanShotZ |
+| ⌥⌘C | Copy the text in the box under the pointer, or the last box |
+| ⌘P | Pin the box under the pointer, or the last box, as a floating picture |
 | I | Design overlay on or off (asks for an image the first time) |
 | ⌥I | Choose another design image |
 | ⇧I | Design overlay: 25, 50, 75, 100% opacity, then difference |
@@ -147,7 +149,8 @@ The menu bar icon's menu also has Pick Color, Measurement Sets, Rulers, Colors�
 | ⇧Z | Loupe color vision: normal, protanopia, deuteranopia, tritanopia, achromatopsia |
 | F | Freeze screen on or off |
 | ⇧F | Live mode on or off: edges follow the screen as it changes |
-| U | Points, pixels, millimeters, inches |
+| U | Points, pixels, rem, millimeters, inches |
+| 0 | Set the origin at the pointer (positions are measured from it), or clear it |
 | A | Aspect ratio on or off |
 | K | Contrast: pick the first color, then compare and copy |
 | O | Grid: off, square, columns |
@@ -198,6 +201,7 @@ color_format = "hex"         # or "rgb", "hsl", "swiftui", "appkit"
 loupe_zoom = 8               # 4, 6, 8, 12, 16, 24, or 32
 design_zoom = 100            # percent; lengths are divided by it
 screen_ppi = 0.0             # 0 uses the size each display reports
+rem_base = 16.0              # points per rem (the root font size), for CSS rem
 grid = "off"                 # or "square", "columns"
 grid_size = 8.0              # points
 grid_columns = 12

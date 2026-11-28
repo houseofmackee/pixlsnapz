@@ -3,7 +3,10 @@
 //! end to change its length (with ⌥ to turn it around its start; ⇧ snaps to
 //! 15°), and right-click it to turn it, straighten it, change units, or
 //! close it. A clicked ruler takes the arrow keys (⇧: ten points), ⌥ arrows
-//! to turn it by 1° (⇧: 15°), R to turn it 90°, and ⌫ to close it. A line
+//! to turn it by 1° (⇧: 15°, ⌃: 0.1°), R to turn it 90°, and ⌫ to close it.
+//! With ⌃, moving it or dragging its end snaps to window edges. Its menu
+//! adds marks at 1/4, 1/3, 1/2, 2/3, 3/4, and the golden ratio, and a dark
+//! look for dark backgrounds. A line
 //! follows the pointer along each ruler, with its position. Rulers are saved
 //! in `rulers.toml` and come back at launch.
 
@@ -106,8 +109,40 @@ pub fn normalize_angle(angle: f64, step: f64) -> f64 {
     let a = if step > 0.0 { (angle / step).round() * step } else { angle };
     let a = (a + 180.0).rem_euclid(360.0) - 180.0;
     let a = if a <= -180.0 { a + 360.0 } else { a };
+    // Rounded clean: 0.1° steps would otherwise leave float noise.
+    let a = (a * 1e9).round() / 1e9;
     // Exact zeros, without "-0".
     if a.abs() < 1e-9 { 0.0 } else { a }
+}
+
+/// `p` with its x moved to the nearest of `xs`, and its y to the nearest
+/// of `ys`, each only when within `max` points.
+pub fn snap_to_lines(p: (f64, f64), xs: &[f64], ys: &[f64], max: f64) -> (f64, f64) {
+    let near = |v: f64, lines: &[f64]| {
+        lines
+            .iter()
+            .copied()
+            .filter(|l| (l - v).abs() <= max)
+            .min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs()))
+            .unwrap_or(v)
+    };
+    (near(p.0, xs), near(p.1, ys))
+}
+
+/// The marks along a ruler (with marks on): fractions of its length, and
+/// the golden ratio, as (fraction, label).
+pub const MARKS: [(f64, &str); 6] =
+    [(0.25, "1/4"), (1.0 / 3.0, "1/3"), (0.5, "1/2"), (0.618_033_988_749_895, "φ"), (2.0 / 3.0, "2/3"), (0.75, "3/4")];
+
+/// How a ruler looks, as saved with it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct RulerLook {
+    /// Marks at fractions of the length and the golden ratio.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub marks: bool,
+    /// Light ticks on a dark body, for dark backgrounds.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dark: bool,
 }
 
 /// A ruler as saved.
@@ -128,11 +163,20 @@ pub struct SavedRuler {
     pub height: Option<f64>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub vertical: bool,
+    #[serde(flatten)]
+    pub look: RulerLook,
 }
 
 impl SavedRuler {
-    pub fn from_geometry(g: RulerGeometry) -> SavedRuler {
-        SavedRuler { x: g.start.0, y: g.start.1, length: Some(g.length), angle: Some(g.angle), ..SavedRuler::default() }
+    pub fn from_geometry(g: RulerGeometry, look: RulerLook) -> SavedRuler {
+        SavedRuler {
+            x: g.start.0,
+            y: g.start.1,
+            length: Some(g.length),
+            angle: Some(g.angle),
+            look,
+            ..SavedRuler::default()
+        }
     }
 
     pub fn geometry(&self) -> RulerGeometry {
@@ -244,6 +288,9 @@ enum Gesture {
     Length { length: f64, from: (f64, f64) },
     /// With ⌥: the angle around the start.
     Turn,
+    /// With ⌃ on the body: moving it, snapping its start to window edges
+    /// (where the start was, and where the pointer was, on screen).
+    Move { start: (f64, f64), from: (f64, f64) },
 }
 
 #[derive(Debug)]
@@ -253,6 +300,7 @@ pub struct RulerIvars {
     length: Cell<f64>,
     angle: Cell<f64>,
     gesture: Cell<Option<Gesture>>,
+    look: Cell<RulerLook>,
 }
 
 define_class!(
@@ -299,6 +347,10 @@ define_class!(
             let p = self.convertPoint_fromView(event.locationInWindow(), None);
             let g = self.view_geometry();
             let (u, _) = g.local((p.x, -p.y));
+            let control = event.modifierFlags().contains(NSEventModifierFlags::Control);
+            if control {
+                load_snap_lines();
+            }
             if u >= g.length - GRIP {
                 let gesture = if event.modifierFlags().contains(NSEventModifierFlags::Option) {
                     Gesture::Turn
@@ -307,6 +359,9 @@ define_class!(
                     Gesture::Length { length: g.length, from: (m.x, m.y) }
                 };
                 self.ivars().gesture.set(Some(gesture));
+            } else if control {
+                let (m, start) = (NSEvent::mouseLocation(), self.screen_geometry().map_or((0.0, 0.0), |g| g.start));
+                self.ivars().gesture.set(Some(Gesture::Move { start, from: (m.x, m.y) }));
             } else if let Some(window) = self.window() {
                 window.performWindowDragWithEvent(event);
             }
@@ -317,10 +372,20 @@ define_class!(
             let Some(gesture) = self.ivars().gesture.get() else { return };
             let Some(mut g) = self.screen_geometry() else { return };
             let m = NSEvent::mouseLocation();
+            let control = event.modifierFlags().contains(NSEventModifierFlags::Control);
             match gesture {
                 Gesture::Length { length, from } => {
                     let (dx, dy) = g.direction();
                     g.length = (length + (m.x - from.0) * dx + (m.y - from.1) * dy).max(MIN_LENGTH);
+                    if control {
+                        // The far end onto an edge, kept on the ruler's line.
+                        let end = snap_with_lines(g.point(g.length, 0.0));
+                        g.length = g.local(end).0.max(MIN_LENGTH);
+                    }
+                }
+                Gesture::Move { start, from } => {
+                    let moved = (start.0 + m.x - from.0, start.1 + m.y - from.1);
+                    g.start = if control { snap_with_lines(moved) } else { moved };
                 }
                 Gesture::Turn => {
                     let step = if event.modifierFlags().contains(NSEventModifierFlags::Shift) { 15.0 } else { 0.0 };
@@ -361,8 +426,17 @@ define_class!(
             let step = if shift { 10.0 } else { 1.0 };
             let code = event.keyCode();
             if option && matches!(code, 123 | 124) {
-                let by = if shift { 15.0 } else { 1.0 };
-                self.turn(if code == 123 { by } else { -by }, if shift { 15.0 } else { 0.0 });
+                let control = flags.contains(NSEventModifierFlags::Control);
+                let by = if shift {
+                    15.0
+                } else if control {
+                    0.1
+                } else {
+                    1.0
+                };
+                // Rounded to the step, so 0.1° steps stay tidy.
+                let step = if shift { 15.0 } else if control { 0.1 } else { 0.0 };
+                self.turn(if code == 123 { by } else { -by }, step);
                 return;
             }
             let (dx, dy) = match code {
@@ -460,6 +534,8 @@ define_class!(
 const ROTATE: isize = 1;
 const CLOSE: isize = 2;
 const STRAIGHTEN: isize = 3;
+const MARKS_TAG: isize = 4;
+const DARK: isize = 5;
 const UNITS_BASE: isize = 100;
 
 impl RulerView {
@@ -469,6 +545,7 @@ impl RulerView {
             length: Cell::new(DEFAULT_LENGTH),
             angle: Cell::new(0.0),
             gesture: Cell::new(None),
+            look: Cell::new(RulerLook::default()),
         });
         // SAFETY: NSView's designated initializer.
         unsafe { msg_send![super(view), initWithFrame: NSRect::ZERO] }
@@ -533,7 +610,9 @@ impl RulerView {
     /// The display's scale, for pixels, millimeters, and inches.
     fn scale(&self, settings: &Settings) -> Scale {
         let screen = self.window().and_then(|w| w.screen()).or_else(|| NSScreen::mainScreen(self.mtm()));
-        let Some(screen) = screen else { return Scale::new(2.0, 0, 0.0, settings.screen_ppi, 100) };
+        let Some(screen) = screen else {
+            return Scale::new(2.0, 0, 0.0, settings.screen_ppi, 100).with_rem(settings.rem_base);
+        };
         let px_per_pt = screen.backingScaleFactor();
         let id = screen
             .deviceDescription()
@@ -542,7 +621,7 @@ impl RulerView {
             .map_or(0, |n| n.unsignedIntValue());
         let width_mm = objc2_core_graphics::CGDisplayScreenSize(id).width;
         let width_px = (screen.frame().size.width * px_per_pt) as usize;
-        Scale::new(px_per_pt, width_px, width_mm, settings.screen_ppi, 100)
+        Scale::new(px_per_pt, width_px, width_mm, settings.screen_ppi, 100).with_rem(settings.rem_base)
     }
 
     fn draw(&self) {
@@ -564,13 +643,18 @@ impl RulerView {
             4.0,
             4.0,
         );
-        NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.98, 0.9, 0.92).setFill();
+        let look = self.ivars().look.get();
+        if look.dark {
+            NSColor::colorWithSRGBRed_green_blue_alpha(0.11, 0.13, 0.16, 0.92).setFill();
+        } else {
+            NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.98, 0.9, 0.92).setFill();
+        }
         body.fill();
-        NSColor::colorWithWhite_alpha(0.3, 0.6).setStroke();
+        NSColor::colorWithWhite_alpha(if look.dark { 0.7 } else { 0.3 }, 0.6).setStroke();
         body.setLineWidth(1.0);
         body.stroke();
 
-        let ink = NSColor::colorWithWhite_alpha(0.15, 1.0);
+        let ink = NSColor::colorWithWhite_alpha(if look.dark { 0.92 } else { 0.15 }, 1.0);
         let path = NSBezierPath::bezierPath();
         path.setLineWidth(1.0);
         let font = NSFont::monospacedDigitSystemFontOfSize_weight(9.0, 0.0);
@@ -584,7 +668,14 @@ impl RulerView {
             };
             path.moveToPoint(NSPoint::new(x, 0.0));
             path.lineToPoint(NSPoint::new(x, size));
-            if let Some(label) = tick.label {
+            // With marks on, a number (drawn right of its tick) would collide
+            // with a mark's label (centered on the mark).
+            let near_mark = look.marks
+                && MARKS.iter().any(|(f, _)| {
+                    let d = (length - GRIP) * f - tick.at;
+                    d > -10.0 && d < 28.0
+                });
+            if let Some(label) = tick.label.filter(|_| !near_mark) {
                 let text = NSString::from_str(&label);
                 // SAFETY: drawing a string with valid attributes.
                 unsafe { text.drawAtPoint_withAttributes(NSPoint::new(x + 2.0, 15.0), Some(&attrs)) };
@@ -592,6 +683,28 @@ impl RulerView {
         }
         ink.setStroke();
         path.stroke();
+
+        // Marks at fractions of the length, along the far edge.
+        if look.marks {
+            let usable = length - GRIP;
+            let accent = NSColor::systemBlueColor();
+            let marks = NSBezierPath::bezierPath();
+            marks.setLineWidth(1.5);
+            let mark_attrs = text_attributes(&font, &accent);
+            for (fraction, label) in MARKS {
+                let x = (usable * fraction).floor() + 0.5;
+                marks.moveToPoint(NSPoint::new(x, THICKNESS));
+                marks.lineToPoint(NSPoint::new(x, THICKNESS - 7.0));
+                let text = NSString::from_str(label);
+                // SAFETY: measuring and drawing a string with valid attributes.
+                unsafe {
+                    let w = text.sizeWithAttributes(Some(&mark_attrs)).width;
+                    text.drawAtPoint_withAttributes(NSPoint::new(x - w / 2.0, THICKNESS - 19.0), Some(&mark_attrs));
+                }
+            }
+            accent.setStroke();
+            marks.stroke();
+        }
 
         // The grip at the far end.
         let grip = NSBezierPath::bezierPath();
@@ -658,6 +771,10 @@ impl RulerView {
             add(&menu, n!("Straighten"), STRAIGHTEN, false);
         }
         menu.addItem(&NSMenuItem::separatorItem(mtm));
+        let look = self.ivars().look.get();
+        add(&menu, n!("Show Marks"), MARKS_TAG, look.marks);
+        add(&menu, n!("Dark Ruler"), DARK, look.dark);
+        menu.addItem(&NSMenuItem::separatorItem(mtm));
         let units = Settings::load().units;
         for (i, u) in Units::ALL.iter().enumerate() {
             add(&menu, u.name(), UNITS_BASE + i as isize, *u == units);
@@ -675,6 +792,17 @@ impl RulerView {
             STRAIGHTEN => {
                 let angle = self.ivars().angle.get();
                 self.turn(-angle, 0.0);
+            }
+            MARKS_TAG | DARK => {
+                let mut look = self.ivars().look.get();
+                if tag == DARK {
+                    look.dark = !look.dark;
+                } else {
+                    look.marks = !look.marks;
+                }
+                self.ivars().look.set(look);
+                self.setNeedsDisplay(true);
+                save();
             }
             CLOSE => {
                 window.close();
@@ -702,7 +830,29 @@ fn text_attributes(font: &NSFont, color: &NSColor) -> Retained<NSDictionary<NSSt
     NSDictionary::from_slices(&keys, &values)
 }
 
+/// What ⌃ snaps to: the left and right edges, and the top and bottom
+/// edges, of other apps' windows (in screen points, y growing upward).
+fn load_snap_lines() {
+    let height = MainThreadMarker::new().and_then(NSScreen::mainScreen).map_or(0.0, |s| s.frame().size.height);
+    let mut xs = Vec::new();
+    let mut ys = Vec::new();
+    for w in crate::capture::window_frames() {
+        xs.extend([w.x, w.x + w.width]);
+        ys.extend([height - w.y, height - w.y - w.height]);
+    }
+    SNAP_LINES.with(|l| *l.borrow_mut() = (xs, ys));
+}
+
+/// `p` snapped to the lines `load_snap_lines` read, within 8 points.
+fn snap_with_lines(p: (f64, f64)) -> (f64, f64) {
+    SNAP_LINES.with(|l| {
+        let l = l.borrow();
+        snap_to_lines(p, &l.0, &l.1, 8.0)
+    })
+}
+
 thread_local! {
+    static SNAP_LINES: RefCell<(Vec<f64>, Vec<f64>)> = const { RefCell::new((Vec::new(), Vec::new())) };
     static RULERS: RefCell<Vec<Retained<RulerPanel>>> = const { RefCell::new(Vec::new()) };
     /// What `rulers.toml` holds, to save only changes.
     static SAVED: RefCell<Vec<SavedRuler>> = const { RefCell::new(Vec::new()) };
@@ -727,7 +877,7 @@ pub fn new_ruler(vertical: bool, mtm: MainThreadMarker) {
             angle: 0.0,
         }
     };
-    open(g, mtm);
+    open(g, RulerLook::default(), mtm);
 }
 
 /// For screenshots: rulers from `spec`, such as `h:300,200,500;v:250,240,300`
@@ -745,11 +895,11 @@ pub fn open_from_spec(spec: &str, mtm: MainThreadMarker) {
         } else {
             RulerGeometry { start: (x, top), length, angle: 0.0 }
         };
-        open(g, mtm);
+        open(g, RulerLook::default(), mtm);
     }
 }
 
-fn open(g: RulerGeometry, mtm: MainThreadMarker) {
+fn open(g: RulerGeometry, look: RulerLook, mtm: MainThreadMarker) {
     let (x, y, w, h) = g.bounds(MARGIN);
     // SAFETY: NSPanel's designated initializer.
     let panel: Retained<RulerPanel> = unsafe {
@@ -768,6 +918,7 @@ fn open(g: RulerGeometry, mtm: MainThreadMarker) {
         NSWindowCollectionBehavior::CanJoinAllSpaces | NSWindowCollectionBehavior::FullScreenAuxiliary,
     );
     let view = RulerView::new(mtm);
+    view.ivars().look.set(look);
     view.setAutoresizingMask(
         objc2_app_kit::NSAutoresizingMaskOptions::ViewWidthSizable
             | objc2_app_kit::NSAutoresizingMaskOptions::ViewHeightSizable,
@@ -809,8 +960,10 @@ fn snapshot() -> Vec<SavedRuler> {
     RULERS.with(|r| {
         r.borrow()
             .iter()
-            .filter_map(|panel| panel.contentView()?.downcast::<RulerView>().ok()?.screen_geometry())
-            .map(SavedRuler::from_geometry)
+            .filter_map(|panel| {
+                let view = panel.contentView()?.downcast::<RulerView>().ok()?;
+                Some(SavedRuler::from_geometry(view.screen_geometry()?, view.ivars().look.get()))
+            })
             .collect()
     })
 }
@@ -831,7 +984,7 @@ fn save() {
 pub fn restore(mtm: MainThreadMarker) {
     let saved = SavedRulers::load_from(&SavedRulers::path()).rulers;
     for r in &saved {
-        open(r.geometry(), mtm);
+        open(r.geometry(), r.look, mtm);
     }
     // Keep them on the screens there are now.
     RULERS.with(|r| {
@@ -954,6 +1107,7 @@ mod tests {
         assert_eq!(normalize_angle(190.0, 0.0), -170.0);
         assert_eq!(normalize_angle(-180.0, 0.0), 180.0);
         assert_eq!(normalize_angle(37.0, 15.0), 30.0);
+        assert_eq!(normalize_angle(-0.2 - 0.1, 0.1), -0.3);
         assert_eq!(normalize_angle(-0.0, 0.0), 0.0);
     }
 
@@ -971,13 +1125,19 @@ mod tests {
         assert_eq!(old.rulers[1].geometry().bounds(0.0), (10.0, 20.0, 34.0, 300.0));
 
         let g = RulerGeometry { start: (12.5, 40.0), length: 250.0, angle: 30.0 };
-        let saved = SavedRulers { rulers: vec![SavedRuler::from_geometry(g)] };
+        let look = RulerLook { marks: true, dark: false };
+        let saved = SavedRulers { rulers: vec![SavedRuler::from_geometry(g, look)] };
         let text = toml::to_string(&saved).unwrap();
         assert!(!text.contains("vertical") && !text.contains("width"), "{text}");
         let dir = std::env::temp_dir().join(format!("pixlsnapz-rulers-{}", std::process::id()));
         let path = dir.join("rulers.toml");
         saved.save_to(&path).unwrap();
         assert_eq!(SavedRulers::load_from(&path).rulers[0].geometry(), g);
+        assert_eq!(SavedRulers::load_from(&path).rulers[0].look, look);
+        assert!(text.contains("marks = true") && !text.contains("dark"), "{text}");
+        // Snapping: each axis to its nearest line within reach.
+        assert_eq!(snap_to_lines((103.0, 50.0), &[100.0, 110.0], &[70.0], 8.0), (100.0, 50.0));
+        assert_eq!(snap_to_lines((106.0, 64.0), &[100.0, 110.0], &[70.0], 8.0), (110.0, 70.0));
         std::fs::remove_dir_all(&dir).ok();
     }
 }

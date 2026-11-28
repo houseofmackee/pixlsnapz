@@ -96,6 +96,8 @@ pub(super) fn key_down(event: &NSEvent) {
 
     match (command, chars.as_str()) {
         (true, "c") if shift => screenshot(false, option),
+        (true, "c") if option => copy_area_text(),
+        (true, "p") => pin_area(),
         (true, "c") => {
             copy_size();
         }
@@ -150,8 +152,10 @@ pub(super) fn key_down(event: &NSEvent) {
             s.items.retain(|(_, item)| !item.is_guide());
             s.toast(t!("Guides cleared"));
         }),
+        (false, "0") => update(Session::toggle_origin),
         (false, "c") => update(|s| {
             s.items.clear();
+            s.origin = None;
             s.toast(t!("Cleared"));
         }),
         (false, "r") if shift => update(|s| s.load_set(None)),

@@ -104,7 +104,9 @@ pub(super) fn draw_loupe(s: &Session, o: &Overlay, x: usize, y: usize, cursor: N
     // The color in the chosen format, and where the pointer is.
     let at = |px: usize| format_length(px, o.scale, s.in_pixels());
     let color_text = s.settings.color_format.short(o.shot.frame.pixel(x, y));
-    let mut text = format!("{color_text}   {}, {}", at(x), at(y));
+    // From the origin (0), when there is one; else from the display's corner.
+    let position = s.position_from_origin(s.active, x, y).unwrap_or_else(|| format!("{}, {}", at(x), at(y)));
+    let mut text = format!("{color_text}   {position}");
     if s.settings.vision != Vision::Normal {
         let name = &crate::i18n::tr(s.settings.vision.name());
         text.push_str("   ");

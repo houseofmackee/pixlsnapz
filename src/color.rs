@@ -18,6 +18,12 @@ pub enum ColorFormat {
     Rgb,
     /// `hsl(210, 40%, 17%)`
     Hsl,
+    /// `hsb(210, 57%, 24%)` (hue, saturation, brightness, as in design apps)
+    Hsb,
+    /// `lab(17.62% -1.41 -17.61)` (CIE Lab, D50, as in CSS)
+    Lab,
+    /// `oklch(27.15% 0.0469 252.7)` (as in CSS)
+    Oklch,
     /// `Color(red: 0.102, green: 0.169, blue: 0.235)`
     SwiftUI,
     /// `NSColor(srgbRed: 0.102, green: 0.169, blue: 0.235, alpha: 1)`
@@ -25,14 +31,25 @@ pub enum ColorFormat {
 }
 
 impl ColorFormat {
-    pub const ALL: [ColorFormat; 5] =
-        [ColorFormat::Hex, ColorFormat::Rgb, ColorFormat::Hsl, ColorFormat::SwiftUI, ColorFormat::AppKit];
+    pub const ALL: [ColorFormat; 8] = [
+        ColorFormat::Hex,
+        ColorFormat::Rgb,
+        ColorFormat::Hsl,
+        ColorFormat::Hsb,
+        ColorFormat::Lab,
+        ColorFormat::Oklch,
+        ColorFormat::SwiftUI,
+        ColorFormat::AppKit,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
             ColorFormat::Hex => "Hex",
             ColorFormat::Rgb => "RGB",
             ColorFormat::Hsl => "HSL",
+            ColorFormat::Hsb => "HSB",
+            ColorFormat::Lab => "LAB",
+            ColorFormat::Oklch => "OKLCH",
             ColorFormat::SwiftUI => "SwiftUI",
             ColorFormat::AppKit => "AppKit",
         }
@@ -72,6 +89,18 @@ impl ColorFormat {
                 let (h, s, l) = hsl([r, g, b]);
                 format!("hsl({h}, {s}%, {l}%)")
             }
+            ColorFormat::Hsb => {
+                let (h, s, v) = hsb([r, g, b]);
+                format!("hsb({h}, {s}%, {v}%)")
+            }
+            ColorFormat::Lab => {
+                let (l, a, b) = lab([r, g, b]);
+                format!("lab({}% {} {})", round_to(l, 2), round_to(a, 2), round_to(b, 2))
+            }
+            ColorFormat::Oklch => {
+                let (l, c, h) = oklch([r, g, b]);
+                format!("oklch({}% {} {})", round_to(l * 100.0, 2), round_to(c, 4), round_to(h, 1))
+            }
             ColorFormat::SwiftUI => format!("Color(red: {}, green: {}, blue: {})", unit(r), unit(g), unit(b)),
             ColorFormat::AppKit => {
                 format!("NSColor(srgbRed: {}, green: {}, blue: {}, alpha: 1)", unit(r), unit(g), unit(b))
@@ -99,6 +128,88 @@ pub fn hsl([r, g, b]: [u8; 3]) -> (u32, u32, u32) {
         60.0 * ((r - g) / d + 4.0)
     };
     ((h.round() as u32) % 360, (s * 100.0).round() as u32, (l * 100.0).round() as u32)
+}
+
+/// `v` rounded to `places` decimals, without trailing zeros or "-0".
+fn round_to(v: f64, places: i32) -> String {
+    let f = 10f64.powi(places);
+    let r = (v * f).round() / f;
+    let r = if r == 0.0 { 0.0 } else { r };
+    let s = format!("{r:.*}", places as usize);
+    if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_string() } else { s }
+}
+
+/// Hue (degrees), saturation, and brightness (percent).
+pub fn hsb([r, g, b]: [u8; 3]) -> (u32, u32, u32) {
+    let (r, g, b) = (f64::from(r) / 255.0, f64::from(g) / 255.0, f64::from(b) / 255.0);
+    let max = r.max(g).max(b);
+    let d = max - r.min(g).min(b);
+    let h = if d == 0.0 {
+        0.0
+    } else if max == r {
+        60.0 * ((g - b) / d).rem_euclid(6.0)
+    } else if max == g {
+        60.0 * ((b - r) / d + 2.0)
+    } else {
+        60.0 * ((r - g) / d + 4.0)
+    };
+    let s = if max == 0.0 { 0.0 } else { d / max };
+    ((h.round() as u32) % 360, (s * 100.0).round() as u32, (max * 100.0).round() as u32)
+}
+
+/// CIE Lab (D50, as CSS's `lab()`): lightness in percent, a, and b.
+pub fn lab(rgb: [u8; 3]) -> (f64, f64, f64) {
+    let [r, g, b] = rgb.map(to_linear);
+    // Linear sRGB to XYZ (D50, Bradford-adapted), as in CSS Color 4.
+    let x = 0.436_065_746_874_269_4 * r + 0.385_151_509_590_159_6 * g + 0.143_078_419_965_138_7 * b;
+    let y = 0.222_493_177_110_565_2 * r + 0.716_887_087_183_470_9 * g + 0.060_619_806_801_940_93 * b;
+    let z = 0.013_923_904_500_943_47 * r + 0.097_081_285_665_746_34 * g + 0.714_099_358_400_515_5 * b;
+    let (xn, zn) = (0.3457 / 0.3585, (1.0 - 0.3457 - 0.3585) / 0.3585);
+    let f = |t: f64| {
+        let e = 216.0 / 24389.0;
+        let k = 24389.0 / 27.0;
+        if t > e { t.cbrt() } else { (k * t + 16.0) / 116.0 }
+    };
+    let (fx, fy, fz) = (f(x / xn), f(y), f(z / zn));
+    (116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz))
+}
+
+/// OKLCH: lightness (0 to 1), chroma, and hue in degrees.
+pub fn oklch(rgb: [u8; 3]) -> (f64, f64, f64) {
+    let [r, g, b] = rgb.map(to_linear);
+    let l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b).cbrt();
+    let m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b).cbrt();
+    let s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b).cbrt();
+    let ok_l = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    let a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    let bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    let c = a.hypot(bb);
+    // Grays have no hue.
+    let h = if c < 1e-4 { 0.0 } else { bb.atan2(a).to_degrees().rem_euclid(360.0) };
+    (ok_l, if c < 1e-4 { 0.0 } else { c }, h)
+}
+
+/// The APCA lightness contrast (Lc, about -108 to 106) of `text` on
+/// `background`, as in WCAG 3 drafts (APCA 0.0.98G). Positive for dark text
+/// on a light background, negative for light text on dark.
+pub fn apca(text: [u8; 3], background: [u8; 3]) -> f64 {
+    let y = |[r, g, b]: [u8; 3]| {
+        let c = |v: u8| (f64::from(v) / 255.0).powf(2.4);
+        let y = 0.2126729 * c(r) + 0.7151522 * c(g) + 0.0721750 * c(b);
+        if y < 0.022 { y + (0.022 - y).powf(1.414) } else { y }
+    };
+    let (yt, yb) = (y(text), y(background));
+    if (yb - yt).abs() < 0.0005 {
+        return 0.0;
+    }
+    let out = if yb > yt {
+        let sapc = (yb.powf(0.56) - yt.powf(0.57)) * 1.14;
+        if sapc < 0.1 { 0.0 } else { sapc - 0.027 }
+    } else {
+        let sapc = (yb.powf(0.65) - yt.powf(0.62)) * 1.14;
+        if sapc > -0.1 { 0.0 } else { sapc + 0.027 }
+    };
+    out * 100.0
 }
 
 fn to_linear(v: u8) -> f64 {
@@ -437,9 +548,12 @@ pub fn contrast_grade(ratio: f64) -> &'static str {
 
 /// "4.52:1  AA": the ratio truncated to two decimals (WCAG says not to
 /// round up) and its grade.
-pub fn contrast_text(a: [u8; 3], b: [u8; 3]) -> String {
-    let ratio = contrast_ratio(a, b);
-    format!("{:.2}:1  {}", (ratio * 100.0).floor() / 100.0, contrast_grade(ratio))
+/// The WCAG 2 ratio and grade, and the APCA contrast (`text` on
+/// `background`), such as "4.54:1  AA  ·  Lc 72".
+pub fn contrast_text(text: [u8; 3], background: [u8; 3]) -> String {
+    let ratio = contrast_ratio(text, background);
+    let lc = apca(text, background).abs().round();
+    format!("{:.2}:1  {}  ·  Lc {lc}", (ratio * 100.0).floor() / 100.0, contrast_grade(ratio))
 }
 
 /// The average color of the pixels in `r`.
@@ -501,8 +615,12 @@ mod tests {
         assert!((contrast_ratio([0, 0, 0], [255, 255, 255]) - 21.0).abs() < 1e-9);
         assert!((contrast_ratio([10, 20, 30], [10, 20, 30]) - 1.0).abs() < 1e-9);
         // #767676 on white is the classic 4.54:1.
-        assert_eq!(contrast_text([0x76, 0x76, 0x76], [255, 255, 255]), "4.54:1  AA");
-        assert_eq!(contrast_text([255, 255, 255], [0, 0, 0]), "21.00:1  AAA");
+        assert_eq!(contrast_text([0x76, 0x76, 0x76], [255, 255, 255]), "4.54:1  AA  ·  Lc 72");
+        assert_eq!(contrast_text([255, 255, 255], [0, 0, 0]), "21.00:1  AAA  ·  Lc 108");
+        // APCA reference values: black on white, white on black.
+        assert!((apca([0, 0, 0], [255, 255, 255]) - 106.04).abs() < 0.01);
+        assert!((apca([255, 255, 255], [0, 0, 0]) + 107.88).abs() < 0.01);
+        assert_eq!(apca([90, 90, 90], [90, 90, 90]), 0.0);
         assert_eq!(contrast_grade(3.2), "AA large");
         assert_eq!(contrast_grade(4.499), "AA large");
         assert_eq!(contrast_grade(2.9), "Fail");
@@ -603,5 +721,18 @@ mod tests {
         assert_eq!(len, 2 + 8 * 2 + 4 + 12 + 2);
         assert_eq!(ase.len(), 12 + 2 * (6 + len));
         assert_eq!(&ase[18 + 2 + 16..18 + 2 + 16 + 4], b"RGB ");
+    }
+
+    #[test]
+    fn modern_formats() {
+        use ColorFormat::*;
+        assert_eq!(Hsb.format([255, 255, 255]), "hsb(0, 0%, 100%)");
+        assert_eq!(Hsb.format([26, 43, 60]), "hsb(210, 57%, 24%)");
+        // CSS Color 4 reference values for white and red.
+        assert_eq!(Lab.format([255, 255, 255]), "lab(100% 0 0)");
+        assert_eq!(Oklch.format([255, 255, 255]), "oklch(100% 0 0)");
+        assert_eq!(Lab.format([255, 0, 0]), "lab(54.29% 80.8 69.89)");
+        assert_eq!(Oklch.format([255, 0, 0]), "oklch(62.8% 0.2577 29.2)");
+        assert_eq!(Oklch.format([0, 0, 0]), "oklch(0% 0 0)");
     }
 }

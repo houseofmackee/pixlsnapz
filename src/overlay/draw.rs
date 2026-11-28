@@ -396,13 +396,15 @@ pub(super) const HINTS: [&str; 4] = [
      Click: keep"
     ),
     n!(
-        "Drag a handle: edit  ·  ⌥ over a box: spacing  ·  ⌃-click: window  ·  V H: guides  ·  ⌥ arrows: next edge  ·  X: directions  ·  \
+        "Drag a handle: edit  ·  ⌥ over a box: spacing  ·  ⌃-click: window  ·  V H: guides  ·  0 origin  ·  ⌥ arrows: next edge  ·  X: directions  ·  \
      Scroll or [ ]: tolerance  ·  N smooth edges"
     ),
     n!("U units  ·  O grid  ·  F freeze  ·  ⇧F live  ·  Z loupe  ·  - + zoom  ·  ⇧Z vision  ·  D ⇧D design zoom  ·  \
      I design overlay  ·  P color  ·  ⇧P format  ·  ⌥P average  ·  K contrast"),
-    n!("⌘C copy  ·  T size format  ·  ⌘S ⇧⌘C screenshot  ·  ⌘E CleanShotZ  ·  M measurements in screenshots  ·  \
-     ⇧S ⇧R sets  ·  B keep on screen  ·  ⌫ remove  ·  C clear  ·  R restore  ·  ? hints  ·  Esc done"),
+    n!(
+        "⌘C copy  ·  T size format  ·  ⌘S ⇧⌘C screenshot  ·  ⌘E CleanShotZ  ·  ⌥⌘C text  ·  ⌘P pin  ·  M measurements in screenshots  ·  \
+     ⇧S ⇧R sets  ·  B keep on screen  ·  ⌫ remove  ·  C clear  ·  R restore  ·  ? hints  ·  Esc done"
+    ),
 ];
 
 /// The design image over the screen, at its opacity or as a difference.
@@ -568,6 +570,20 @@ fn draw_naming(o: &Overlay) {
     pill_centered(&t!("Return: save  ·  Esc: cancel"), NSPoint::new(center.x, center.y + 34.0), o.size, 11.0, &dark());
 }
 
+/// The origin (0): a small target with "0, 0".
+fn draw_origin(s: &Session, o: &Overlay, index: usize, rgb: [f64; 3]) {
+    let Some((_, x, y)) = s.origin.filter(|(i, ..)| *i == index) else { return };
+    let (cx, cy) = (o.pt(x) + 0.5 / o.scale, o.pt(y) + 0.5 / o.scale);
+    let path =
+        NSBezierPath::bezierPathWithOvalInRect(NSRect::new(NSPoint::new(cx - 5.0, cy - 5.0), NSSize::new(10.0, 10.0)));
+    path.setLineWidth(lw(1.5));
+    line(&path, (cx - 10.0, cy), (cx + 10.0, cy));
+    line(&path, (cx, cy - 10.0), (cx, cy + 10.0));
+    color(rgb, 1.0).setStroke();
+    path.stroke();
+    pill("0, 0", NSPoint::new(cx + 8.0, cy + 8.0), o.size, 10.0, &color(rgb, 1.0));
+}
+
 pub(super) fn draw(index: usize) {
     SESSION.with(|s| {
         let s = s.borrow();
@@ -586,6 +602,9 @@ pub(super) fn draw(index: usize) {
 
         draw_grid(s, o, index, rgb);
         draw_guides(s, o, index, rgb);
+        if !s.kept && !s.exporting {
+            draw_origin(s, o, index, rgb);
+        }
         // The box whose spacing shows (⌥) gets its outline from the spacing
         // view instead of its usual labels, which would collide with it.
         let spacing_box = (index == s.active && s.option && s.drag.is_none() && !s.kept && !s.exporting)
@@ -671,6 +690,15 @@ pub(super) fn draw(index: usize) {
                 }
                 if let Some(n) = s.hovered_item().filter(|_| !s.picking) {
                     draw_handles(s, o, n, rgb);
+                }
+                // From the origin: a label above the pointer (the loupe shows it
+                // too when it is on).
+                if !s.settings.loupe
+                    && !s.picking
+                    && let Some(text) = s.position_from_origin(index, x, y)
+                {
+                    let w = pill_size(&text, 11.0).width;
+                    pill(&text, NSPoint::new(p.x - w - 10.0, p.y - 30.0), o.size, 11.0, &dark());
                 }
                 if s.settings.loupe || s.picking {
                     draw_loupe(s, o, x, y, p, rgb);

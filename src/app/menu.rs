@@ -53,6 +53,7 @@ pub(super) const COLORS_WINDOW: isize = 22;
 pub(super) const RULER_HORIZONTAL: isize = 23;
 pub(super) const RULER_VERTICAL: isize = 24;
 pub(super) const RULERS_CLOSE: isize = 25;
+pub(super) const PINS_CLOSE: isize = 26;
 pub(super) const SIZE_FORMAT_BASE: isize = 900;
 pub(super) const SET_BASE: isize = 1000;
 pub(super) const DELETE_SET_BASE: isize = 1100;
@@ -139,6 +140,9 @@ pub(super) fn build_menu(menu: &NSMenu, target: &Target) {
     if crate::rulers::count() > 0 {
         rulers.addItem(&NSMenuItem::separatorItem(mtm));
         item(&rulers, "Close All Rulers", RULERS_CLOSE, target);
+    }
+    if crate::pins::count() > 0 {
+        item(menu, "Close All Pins", PINS_CLOSE, target);
     }
     item(menu, "Colors…", COLORS_WINDOW, target);
     let recent = submenu(menu, "Recent Colors");
@@ -318,6 +322,7 @@ pub(super) fn menu_action(tag: isize) {
         RULER_HORIZONTAL => crate::rulers::new_ruler(false, mtm),
         RULER_VERTICAL => crate::rulers::new_ruler(true, mtm),
         RULERS_CLOSE => crate::rulers::close_all(),
+        PINS_CLOSE => crate::pins::close_all(),
         // Let the menu close before the screen is captured.
         MEASURE => {
             APP.with(|a| {

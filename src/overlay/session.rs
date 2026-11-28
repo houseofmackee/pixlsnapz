@@ -182,6 +182,8 @@ pub(super) struct Session {
     pub(super) control_frame: Option<PxRect>,
     /// ⌃-drag: the element or window under the start of the drag.
     pub(super) span_anchor: Option<PxRect>,
+    /// 0: the point positions are measured from (display, x, y in pixels).
+    pub(super) origin: Option<(usize, usize, usize)>,
     /// Live mode (⇧F): edges follow the screen.
     pub(super) live: bool,
     pub(super) capturing: Option<super::live::Capturing>,
@@ -222,6 +224,7 @@ impl Session {
             peek: false,
             control_frame: None,
             span_anchor: None,
+            origin: None,
             live: false,
             capturing: None,
             last_capture: None,
@@ -278,6 +281,26 @@ impl Session {
         }
         self.span_anchor = None;
         self.update_control_frame();
+    }
+
+    /// 0: makes the point under the pointer the origin, or clears it.
+    pub(super) fn toggle_origin(&mut self) {
+        if self.origin.take().is_some() {
+            self.toast(t!("Origin cleared"));
+        } else if let Some((x, y)) = self.hover_px() {
+            self.origin = Some((self.active, x, y));
+            self.toast(t!("Origin set: positions are measured from here (0 clears it)"));
+        }
+    }
+
+    /// The pointer's position from the origin, in the chosen units, when
+    /// both are on display `index`: "x 120, y -48".
+    pub(super) fn position_from_origin(&self, index: usize, x: usize, y: usize) -> Option<String> {
+        let (_, ox, oy) = self.origin.filter(|(i, ..)| *i == index)?;
+        let scale = &self.overlays.get(index)?.measure;
+        let dx = self.len_text_f64(x as f64 - ox as f64, scale);
+        let dy = self.len_text_f64(y as f64 - oy as f64, scale);
+        Some(format!("x {dx}, y {dy}"))
     }
 
     pub(super) fn keep_window(&mut self, index: usize, p: NSPoint) {
