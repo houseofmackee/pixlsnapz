@@ -155,7 +155,7 @@ fn live_checks(mtm: MainThreadMarker) {
         Item::Line { x0: 230.0, y0: 270.0, x1: 330.0, y1: 270.0 },
         Item::Line { x0: 330.0, y0: 270.0, x1: 330.0, y1: 190.0 },
     ];
-    let apart = [joined[0], Item::Line { x0: 350.0, y0: 270.0, x1: 350.0, y1: 190.0 }];
+    let apart = [joined[0].clone(), Item::Line { x0: 350.0, y0: 270.0, x1: 350.0, y1: 190.0 }];
     let arc = render(&joined, false, mtm).drawn_near(324, 236, 1);
     let no_arc = render(&apart, false, mtm).drawn_near(324, 236, 1);
     check("the protractor arc shows between lines that meet", arc && !no_arc);
@@ -164,7 +164,7 @@ fn live_checks(mtm: MainThreadMarker) {
     // gaps are 40, and just "40 / 60" otherwise; "=" makes the pill wider.
     let hover = TestPointer::Hover { x: 150.0, y: 220.0, option: true };
     let equal = [area(20, 200, 80, 240), area(120, 200, 180, 240), area(220, 200, 280, 240)];
-    let unequal = [equal[0], equal[1], area(240, 200, 300, 240)];
+    let unequal = [equal[0].clone(), equal[1].clone(), area(240, 200, 300, 240)];
     let label_ink = |items: &[Item]| render_live(items, false, hover, mtm).strong_in_row(206, 40, 160);
     let (with_eq, without) = (label_ink(&equal), label_ink(&unequal));
     check(&format!("equal gaps are marked \"=\" in the spacing view ({without} -> {with_eq})"), with_eq > without);

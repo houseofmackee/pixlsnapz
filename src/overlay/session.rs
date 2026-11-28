@@ -65,7 +65,22 @@ pub(super) enum Grip {
     Guide,
     /// A kept distance's point.
     CrossMove,
+    /// A note: moves it.
+    NoteMove,
 }
+
+/// ⇧N: a note being typed, at a point (pixels of display `index`), new or
+/// replacing kept item `item`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct NoteEdit {
+    pub(super) index: usize,
+    pub(super) x: f64,
+    pub(super) y: f64,
+    pub(super) item: Option<usize>,
+}
+
+/// The font size of notes, in points.
+pub(super) const NOTE_FONT: f64 = 12.0;
 
 /// A kept item (its index in `Session::items`) and the grip on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -172,6 +187,10 @@ pub(super) struct Session {
     pub(super) current_set: Option<String>,
     /// ⇧S: a set's name is being typed (in a field on the overlay).
     pub(super) naming: bool,
+    /// W: the device frame shown at the pointer (an index in `DEVICES`).
+    pub(super) device: Option<usize>,
+    /// ⇧N: the note being typed in that field instead.
+    pub(super) note_edit: Option<NoteEdit>,
     /// Started with the color shortcut: only the loupe shows, and a click
     /// (or Return or P) copies the color under the pointer and ends.
     pub(super) picking: bool,
@@ -180,6 +199,8 @@ pub(super) struct Session {
     pub(super) peek: bool,
     /// What ⌃ highlights at the pointer: an element or window frame.
     pub(super) control_frame: Option<PxRect>,
+    /// With element snapping: what the element at `control_frame` is.
+    pub(super) control_label: Option<String>,
     /// ⌃-drag: the element or window under the start of the drag.
     pub(super) span_anchor: Option<PxRect>,
     /// 0: the point positions are measured from (display, x, y in pixels).
@@ -220,9 +241,12 @@ impl Session {
             windows: Vec::new(),
             current_set: None,
             naming: false,
+            note_edit: None,
+            device: None,
             picking: false,
             peek: false,
             control_frame: None,
+            control_label: None,
             span_anchor: None,
             origin: None,
             live: false,
@@ -236,6 +260,11 @@ impl Session {
     /// ⌃: the element under `p` (with element snapping on and permission),
     /// or else the window.
     pub(super) fn window_at(&self, index: usize, p: NSPoint) -> Option<PxRect> {
+        self.frame_at(index, p).map(|(r, _)| r)
+    }
+
+    /// Like `window_at`, with the element's role and name when it is one.
+    fn frame_at(&self, index: usize, p: NSPoint) -> Option<(PxRect, Option<String>)> {
         let o = self.overlays.get(index)?;
         let (gx, gy) = (p.x + o.cg_origin.0, p.y + o.cg_origin.1);
         let window =
@@ -243,19 +272,24 @@ impl Session {
         let element = (self.settings.element_snapping && crate::elements::trusted(false))
             .then(|| crate::elements::element_at(window.pid, gx, gy, window))
             .flatten();
-        let w = element.as_ref().unwrap_or(window);
+        let w = element.as_ref().map_or(window, |e| &e.frame);
         let px = |v: f64| (v * o.scale).round().max(0.0) as usize;
         let (x0, y0) = (w.x - o.cg_origin.0, w.y - o.cg_origin.1);
-        Some(o.shot.frame.clamp(PxRect { x0: px(x0), y0: px(y0), x1: px(x0 + w.width), y1: px(y0 + w.height) }))
+        let r = o.shot.frame.clamp(PxRect { x0: px(x0), y0: px(y0), x1: px(x0 + w.width), y1: px(y0 + w.height) });
+        Some((r, element.and_then(|e| e.label())))
     }
 
     /// ⌃-click: keeps the window under `p` as a box.
     /// Looks up what ⌃ highlights at the pointer (an Accessibility call for
     /// elements), for drawing to use without asking again.
     pub(super) fn update_control_frame(&mut self) {
-        self.control_frame = match self.hover.filter(|_| self.control && !self.picking) {
-            Some(p) => self.window_at(self.active, p),
+        let found = match self.hover.filter(|_| self.control && !self.picking) {
+            Some(p) => self.frame_at(self.active, p),
             None => None,
+        };
+        (self.control_frame, self.control_label) = match found {
+            Some((r, label)) => (Some(r), label),
+            None => (None, None),
         };
     }
 
@@ -371,6 +405,11 @@ impl Session {
                 Item::VerticalGuide { x } => ((x as f64 - at.0).abs() <= tol).then_some(Grip::Guide),
                 Item::HorizontalGuide { y } => ((y as f64 - at.1).abs() <= tol).then_some(Grip::Guide),
                 Item::Cross { x, y, .. } => near((x as f64 + 0.5, y as f64 + 0.5)).then_some(Grip::CrossMove),
+                Item::Note { x, y, ref text } => {
+                    let size = pill_size(text, NOTE_FONT);
+                    let (px, py) = (p.x - x / o.scale, p.y - y / o.scale);
+                    (px >= 0.0 && py >= 0.0 && px <= size.width && py <= size.height).then_some(Grip::NoteMove)
+                }
             };
             if let Some(grip) = grip {
                 return Some(Target { item: n, grip });
@@ -417,7 +456,7 @@ impl Session {
 
     /// Applies a drag on a kept item from `from` to `to` (points).
     pub(super) fn apply_edit(&mut self, target: Target, from: NSPoint, to: NSPoint) {
-        let Some(&(index, item)) = self.items.get(target.item) else { return };
+        let Some((index, item)) = self.items.get(target.item).cloned() else { return };
         let o = &self.overlays[index];
         let (w, h) = (o.shot.frame.width, o.shot.frame.height);
         let s = o.scale;
@@ -443,6 +482,7 @@ impl Session {
                 self.items.insert(target.item, kept);
                 Item::Cross { x, y, cross, axes }
             }
+            (Item::Note { x, y, text }, Grip::NoteMove) => Item::Note { x: x + dx, y: y + dy, text },
             (other, _) => other,
         };
         self.items[target.item].1 = edited;
@@ -660,7 +700,12 @@ impl Session {
         let Some(o) = self.overlays.get(index) else { return };
         let (start, end) = (d.start, d.end);
         let moved = (end.x - start.x).abs().max((end.y - start.y).abs());
-        let item = if moved < CLICK_SLOP {
+        let item = if moved < CLICK_SLOP
+            && let Some((r, _)) = self.device_frame(index, end)
+        {
+            // W: a click keeps the device frame.
+            Item::Area(r)
+        } else if moved < CLICK_SLOP {
             let (x, y) = o.px(end);
             Item::Cross { x, y, cross: self.cross_at(index, x, y), axes: self.settings.axes }
         } else if d.tool == Tool::Line {
@@ -683,6 +728,27 @@ impl Session {
         self.items.push((index, item));
         if let Some(text) = self.copy_text() {
             announce(&t!("Kept {text}", text));
+        }
+    }
+
+    /// The device frame at `p` (its top-left corner) on overlay `index`, in
+    /// that display's pixels, with the device: at the design zoom, so it
+    /// matches a design shown zoomed in.
+    pub(super) fn device_frame(&self, index: usize, p: NSPoint) -> Option<(PxRect, &'static crate::devices::Device)> {
+        let device = crate::devices::DEVICES.get(self.device?)?;
+        let o = self.overlays.get(index)?;
+        let zoom = o.measure.zoom;
+        let height = if device.is_breakpoint() { o.size.height - p.y } else { device.height * zoom };
+        let end = NSPoint::new(p.x + device.width * zoom, p.y + height);
+        Some((o.rect_px(p, end), device))
+    }
+
+    /// W: the next device frame, or none after the last.
+    pub(super) fn next_device(&mut self) {
+        self.device = crate::devices::next(self.device);
+        match self.device.and_then(|i| crate::devices::DEVICES.get(i)) {
+            Some(d) => self.toast(t!("Device frame: {name} (click keeps it as a box)", name = d.label())),
+            None => self.toast(t!("Device frame: off")),
         }
     }
 
@@ -800,7 +866,12 @@ impl Session {
             .iter()
             .map(|(i, item)| {
                 let shot = &self.overlays[*i].shot;
-                SavedItem { display: shot.display_id, width: shot.frame.width, height: shot.frame.height, item: *item }
+                SavedItem {
+                    display: shot.display_id,
+                    width: shot.frame.width,
+                    height: shot.frame.height,
+                    item: item.clone(),
+                }
             })
             .collect();
         SavedSession { items }

@@ -54,8 +54,11 @@ pub(super) const RULER_HORIZONTAL: isize = 23;
 pub(super) const RULER_VERTICAL: isize = 24;
 pub(super) const RULERS_CLOSE: isize = 25;
 pub(super) const PINS_CLOSE: isize = 26;
+pub(super) const FRAMES_CLOSE: isize = 27;
+pub(super) const AUTO_ZOOM: isize = 28;
 pub(super) const SIZE_FORMAT_BASE: isize = 900;
 pub(super) const SET_BASE: isize = 1000;
+pub(super) const OVERLAY_RECENT_BASE: isize = 1200;
 pub(super) const DELETE_SET_BASE: isize = 1100;
 /// Sets listed in the menu (each base leaves room for this many).
 const MAX_SETS: usize = 100;
@@ -144,6 +147,9 @@ pub(super) fn build_menu(menu: &NSMenu, target: &Target) {
     if crate::pins::count() > 0 {
         item(menu, "Close All Pins", PINS_CLOSE, target);
     }
+    if crate::frames::count() > 0 {
+        item(menu, "Close All Frames", FRAMES_CLOSE, target);
+    }
     item(menu, "Colors…", COLORS_WINDOW, target);
     let recent = submenu(menu, "Recent Colors");
     let history = ColorHistory::load_from(&ColorHistory::path());
@@ -197,6 +203,8 @@ pub(super) fn build_menu(menu: &NSMenu, target: &Target) {
     for (i, z) in DESIGN_ZOOMS.iter().enumerate() {
         check(&zoom, &format!("{z}%"), ZOOM_BASE + i as isize, s.design_zoom == *z, target);
     }
+    zoom.addItem(&NSMenuItem::separatorItem(mtm));
+    check(&zoom, "Read from Figma or Sketch", AUTO_ZOOM, s.auto_design_zoom, target);
     let grid = submenu(menu, "Grid");
     for (i, g) in Grid::ALL.iter().enumerate() {
         check(&grid, g.name(), GRID_BASE + i as isize, s.grid == *g, target);
@@ -219,6 +227,16 @@ pub(super) fn build_menu(menu: &NSMenu, target: &Target) {
     }
     let overlay = submenu(menu, "Design Overlay");
     item(&overlay, "Choose Image…", OVERLAY_CHOOSE, target);
+    // Design images used before: choose one to switch to it.
+    if s.overlay_recent.len() > 1 {
+        overlay.addItem(&NSMenuItem::separatorItem(mtm));
+        for (i, d) in s.overlay_recent.iter().enumerate() {
+            let name =
+                std::path::Path::new(&d.path).file_name().map_or(d.path.clone(), |n| n.to_string_lossy().into_owned());
+            check(&overlay, &name, OVERLAY_RECENT_BASE + i as isize, d.path == s.overlay_image, target);
+        }
+        overlay.addItem(&NSMenuItem::separatorItem(mtm));
+    }
     if !s.overlay_image.is_empty() {
         check(&overlay, "Show While Measuring", OVERLAY_SHOW, s.overlay_visible, target);
         item(&overlay, "Remove Image", OVERLAY_REMOVE, target);
@@ -323,6 +341,14 @@ pub(super) fn menu_action(tag: isize) {
         RULER_VERTICAL => crate::rulers::new_ruler(true, mtm),
         RULERS_CLOSE => crate::rulers::close_all(),
         PINS_CLOSE => crate::pins::close_all(),
+        FRAMES_CLOSE => crate::frames::close_all(),
+        AUTO_ZOOM => {
+            change_settings(|s| s.auto_design_zoom = !s.auto_design_zoom);
+            if Settings::load().auto_design_zoom {
+                // Asks for Accessibility permission, if not given yet.
+                crate::elements::trusted(true);
+            }
+        }
         // Let the menu close before the screen is captured.
         MEASURE => {
             APP.with(|a| {
@@ -386,12 +412,23 @@ pub(super) fn menu_action(tag: isize) {
                 && let Some(path) = panel.URL().and_then(|u| u.path())
             {
                 change_settings(|s| {
-                    s.overlay_image = path.to_string();
+                    s.use_design_image(&path.to_string(), (0.0, 0.0));
                     s.overlay_visible = true;
                 });
             }
         }
         OVERLAY_SHOW => change_settings(|s| s.overlay_visible = !s.overlay_visible),
+        t if (OVERLAY_RECENT_BASE..OVERLAY_RECENT_BASE + crate::settings::RECENT_DESIGN_IMAGES as isize)
+            .contains(&t) =>
+        {
+            change_settings(|s| {
+                s.remember_design_image();
+                if let Some(path) = s.overlay_recent.get((t - OVERLAY_RECENT_BASE) as usize).map(|d| d.path.clone()) {
+                    s.use_design_image(&path, (0.0, 0.0));
+                    s.overlay_visible = true;
+                }
+            })
+        }
         OVERLAY_REMOVE => change_settings(|s| {
             s.overlay_image.clear();
             s.overlay_visible = false;

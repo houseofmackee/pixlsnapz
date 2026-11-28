@@ -106,6 +106,7 @@ pub(super) fn key_down(event: &NSEvent) {
             s.items.pop();
         }),
         (true, "w") | (true, "q") | (true, ".") => end(),
+        (true, "e") if option => export_csv(),
         (true, "e") => send_to_cleanshotz(),
         (true, "i") => update(|s| {
             if let Some((x, y)) = s.hover_px() {
@@ -113,13 +114,13 @@ pub(super) fn key_down(event: &NSEvent) {
                 s.save_settings();
             }
         }),
+        (false, "i") if option && shift => next_overlay_image(),
         (false, "i") if option => choose_overlay_image(),
         (false, "i") if shift => update(|s| {
             s.settings.step_overlay_look();
-            let look = if s.settings.overlay_difference {
-                t!("difference")
-            } else {
-                format!("{}%", (s.settings.overlay_opacity * 100.0).round())
+            let look = match s.settings.overlay_blend {
+                crate::settings::OverlayBlend::Normal => format!("{}%", (s.settings.overlay_opacity * 100.0).round()),
+                blend => tr(blend.name()),
             };
             s.toast(t!("Design overlay: {look}", look));
             s.save_settings();
@@ -146,6 +147,7 @@ pub(super) fn key_down(event: &NSEvent) {
             s.toast(t!("Size format: {name}", name));
             s.save_settings();
         }),
+        (false, "w") => update(Session::next_device),
         (false, "v") => update(|s| s.add_guide(true)),
         (false, "h") => update(|s| s.add_guide(false)),
         (false, "g") => update(|s| {
@@ -192,6 +194,7 @@ pub(super) fn key_down(event: &NSEvent) {
             s.save_settings();
         }),
         (false, "m") => toggle_setting(n!("Measurements in screenshots"), |st| &mut st.stamp_screenshots),
+        (false, "n") if shift => start_note(),
         (false, "n") => toggle_setting(n!("Smooth edges (photos and gradients)"), |st| &mut st.smooth_edges),
         (false, "d") => update(|s| {
             s.settings.step_design_zoom(!shift);
@@ -234,6 +237,7 @@ pub(super) fn key_down(event: &NSEvent) {
             }
             s.save_settings();
         }),
+        (false, "b") if shift => float_area(),
         (false, "b") => keep_on_screen(),
         (false, "[") | (false, "]") => update(|s| {
             s.settings.step_tolerance(chars == "]");

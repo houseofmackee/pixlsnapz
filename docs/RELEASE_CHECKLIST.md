@@ -38,6 +38,7 @@ Work through this for every release, on an Apple silicon Mac.
 - [ ] ⇧S takes a typed or pasted set name.
 - [ ] rem units follow the root font size; 0 sets and clears the origin; ⇧P cycles through HSB, LAB, and OKLCH; K shows the APCA Lc.
 - [ ] ⌥⌘C copies the text in a box (the first time can take up to a minute); ⌘P pins a box, which drags, fades, copies, and closes; ruler marks, dark look, 0.1° turns, and ⌃ snapping work.
+- [ ] ⇧I steps through multiply and overlay, ⇧⌥I switches design images; W shows device frames and a click keeps one; ⇧N adds and edits a note; ⌥⌘E saves a CSV; ⇧B floats a box as a frame (move, resize, grid, clicks through inside, back after a restart); Add Synced Ruler keeps both rulers' length and angle together; with element snapping, ⌃ names the element; with Read from Figma or Sketch on, measuring over a Figma file uses its zoom.
 - [ ] Hold to measure starts and stops with the chosen keys, and the Shortcuts actions (Measure, Pick Color, New Ruler, Show Colors) run from the Shortcuts app.
 
 ## 4. Languages and accessibility

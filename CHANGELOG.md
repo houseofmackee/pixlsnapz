@@ -7,6 +7,25 @@ the GitHub release shows.
 
 ## [Unreleased]
 
+### Added
+
+- Design overlay blends: multiply and overlay, after difference (⇧I).
+  ⇧⌥I switches between the last six design images, each where it was
+  placed, and the Design Overlay menu lists them.
+- Synced rulers: Add Synced Ruler in a ruler's menu opens a second one
+  with the same length and angle, and they stay that way.
+- Device frames: W shows an iPhone, iPad, or Apple Watch screen (with its
+  safe areas) or a web breakpoint at the pointer; a click keeps it.
+- With element snapping on, ⌃ shows what the element under the pointer
+  is and its name.
+- Floating frames: ⇧B turns a box into an outline that floats above other
+  windows, with clicks going through, a size label, and optional grids.
+- Notes: ⇧N adds a note at the pointer, kept with the measurements.
+- ⌥⌘E saves the measurements on screen as a CSV file.
+- The design zoom can be read from Figma or Sketch when measuring starts
+  (Read from Figma or Sketch in the Design Zoom menu; needs Accessibility
+  permission).
+
 ## [0.4.0] - 2026-11-28
 
 ### Added

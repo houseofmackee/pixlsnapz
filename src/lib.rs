@@ -13,7 +13,9 @@ compile_error!("PixlSnapz only builds for macOS");
 pub mod i18n;
 
 pub mod color;
+pub mod devices;
 pub mod elements;
+pub mod frames;
 pub mod geometry;
 pub mod integrations;
 pub mod items;

@@ -258,6 +258,12 @@ fn build_overlay(
     }
 }
 
+/// Whether to read the design zoom (on, with permission).
+fn settings_auto_zoom() -> bool {
+    SESSION.with(|s| s.borrow().as_ref().is_some_and(|s| s.settings.auto_design_zoom))
+        && crate::elements::trusted(false)
+}
+
 /// Starts measuring on every display (or ends a running session).
 pub fn toggle(mtm: MainThreadMarker) -> Result<(), StartError> {
     if is_measuring() {
@@ -269,6 +275,12 @@ pub fn toggle(mtm: MainThreadMarker) -> Result<(), StartError> {
     }
     // Measurements kept on screen come back into the new session.
     let kept = take_kept();
+    // Figma or Sketch in front: its zoom is read once measuring has started.
+    let design_app = NSWorkspace::sharedWorkspace().frontmostApplication().and_then(|app| {
+        let id = app.bundleIdentifier()?.to_string();
+        let name = crate::elements::DESIGN_APPS.iter().find(|(i, _)| *i == id)?.1;
+        Some((app.processIdentifier(), name))
+    });
     let started = Instant::now();
     let workspace = NSWorkspace::sharedWorkspace();
     let contrast = workspace.accessibilityDisplayShouldIncreaseContrast()
@@ -323,6 +335,9 @@ pub fn toggle(mtm: MainThreadMarker) -> Result<(), StartError> {
         }
         *s.borrow_mut() = Some(session);
     });
+    if let Some((pid, name)) = design_app.filter(|_| settings_auto_zoom()) {
+        actions::read_design_zoom(pid, name);
+    }
 
     let app = NSApplication::sharedApplication(mtm);
     for (i, (window, view)) in windows.iter().enumerate() {

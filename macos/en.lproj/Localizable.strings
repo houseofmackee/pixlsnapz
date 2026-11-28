@@ -13,6 +13,9 @@
 /* src/settings_window/mod.rs */
 "Add App…" = "Add App…";
 
+/* src/rulers.rs */
+"Add Synced Ruler" = "Add Synced Ruler";
+
 /* src/settings_window/colors.rs */
 "Add the color to a new palette named" = "Add the color to a new palette named";
 
@@ -103,11 +106,17 @@
 /* src/overlay/draw.rs */
 "Click: copy color  ·  ⇧P format  ·  - + zoom  ·  Esc: cancel" = "Click: copy color  ·  ⇧P format  ·  - + zoom  ·  Esc: cancel";
 
+/* src/app/menu.rs, src/frames.rs */
+"Close All Frames" = "Close All Frames";
+
 /* src/app/menu.rs, src/pins.rs */
 "Close All Pins" = "Close All Pins";
 
 /* src/app/menu.rs */
 "Close All Rulers" = "Close All Rulers";
+
+/* src/frames.rs */
+"Close Frame" = "Close Frame";
 
 /* src/pins.rs */
 "Close Pin" = "Close Pin";
@@ -184,8 +193,14 @@
 /* src/overlay/actions.rs */
 "Could not read the text" = "Could not read the text";
 
+/* src/overlay/actions.rs */
+"Could not read the zoom from {app}" = "Could not read the zoom from {app}";
+
 /* src/settings_window/colors.rs */
 "Could not rename the palette" = "Could not rename the palette";
+
+/* src/overlay/actions.rs */
+"Could not save the measurements" = "Could not save the measurements";
 
 /* src/settings_window/colors.rs */
 "Could not save the palette" = "Could not save the palette";
@@ -233,10 +248,16 @@
 "Design overlay: {look}" = "Design overlay: {look}";
 
 /* src/overlay/actions.rs */
+"Design overlay: {name}" = "Design overlay: {name}";
+
+/* src/overlay/actions.rs */
 "Design overlay: ⇧I opacity, ⌘ arrows move, ⌘I to the pointer" = "Design overlay: ⇧I opacity, ⌘ arrows move, ⌘I to the pointer";
 
 /* src/app/menu.rs */
 "Design Zoom" = "Design Zoom";
+
+/* src/overlay/actions.rs */
+"Design zoom from {app}: {zoom}%" = "Design zoom from {app}: {zoom}%";
 
 /* src/settings_window/mod.rs */
 "Design zoom:" = "Design zoom:";
@@ -247,10 +268,16 @@
 /* src/color.rs */
 "Deuteranopia (green-blind)" = "Deuteranopia (green-blind)";
 
+/* src/overlay/session.rs */
+"Device frame: off" = "Device frame: off";
+
+/* src/overlay/session.rs */
+"Device frame: {name} (click keeps it as a box)" = "Device frame: {name} (click keeps it as a box)";
+
 /* src/units.rs */
 "diameter" = "diameter";
 
-/* src/overlay/keys.rs */
+/* src/settings.rs */
 "difference" = "difference";
 
 /* macos/intents/Intents.swift */
@@ -270,6 +297,9 @@
 
 /* src/overlay/actions.rs */
 "Draw a box around what to pin first" = "Draw a box around what to pin first";
+
+/* src/overlay/actions.rs */
+"Draw a box to float first" = "Draw a box to float first";
 
 /* src/settings_window/mod.rs */
 "Draw the measurements into screenshots" = "Draw the measurements into screenshots";
@@ -291,6 +321,12 @@
 
 /* src/settings_window/colors.rs */
 "Export…" = "Export…";
+
+/* src/frames.rs */
+"Floating frame, {size}" = "Floating frame, {size}";
+
+/* src/overlay/actions.rs */
+"Floating frame: drag its outline to move it, its corner to resize it" = "Floating frame: drag its outline to move it, its corner to resize it";
 
 /* src/settings_window/colors.rs */
 "Format:" = "Format:";
@@ -318,6 +354,12 @@
 
 /* src/settings_window/mod.rs */
 "Grid (O while measuring):" = "Grid (O while measuring):";
+
+/* src/frames.rs */
+"Grid: 8 pt" = "Grid: 8 pt";
+
+/* src/frames.rs */
+"Grid: Thirds" = "Grid: Thirds";
 
 /* src/overlay/keys.rs */
 "Grid: {name}" = "Grid: {name}";
@@ -427,6 +469,9 @@
 /* src/overlay/keys.rs */
 "Measurements in screenshots" = "Measurements in screenshots";
 
+/* src/overlay/actions.rs */
+"Measurements saved to {folder}" = "Measurements saved to {folder}";
+
 /* src/overlay/mod.rs, src/settings_window/mod.rs */
 "Measuring" = "Measuring";
 
@@ -447,6 +492,9 @@
 
 /* src/settings_window/colors.rs */
 "Move Up" = "Move Up";
+
+/* src/settings.rs */
+"multiply" = "multiply";
 
 /* src/app/menu.rs */
 "New Horizontal Ruler" = "New Horizontal Ruler";
@@ -484,6 +532,9 @@
 /* src/settings_window/mod.rs */
 "None" = "None";
 
+/* src/settings.rs */
+"normal" = "normal";
+
 /* src/color.rs */
 "Normal vision" = "Normal vision";
 
@@ -493,6 +544,9 @@
 /* src/overlay/actions.rs */
 "Not an image" = "Not an image";
 
+/* src/overlay/actions.rs */
+"Note" = "Note";
+
 /* src/overlay/keys.rs */
 "Nothing to restore" = "Nothing to restore";
 
@@ -501,6 +555,9 @@
 
 /* src/app/menu.rs, src/app/mod.rs */
 "OK" = "OK";
+
+/* src/overlay/actions.rs */
+"Only one design image so far: ⌥I adds another" = "Only one design image so far: ⌥I adds another";
 
 /* src/settings_window/mod.rs */
 "Open Settings File" = "Open Settings File";
@@ -522,6 +579,9 @@
 
 /* src/overlay/session.rs */
 "Origin set: positions are measured from here (0 clears it)" = "Origin set: positions are measured from here (0 clears it)";
+
+/* src/settings.rs */
+"overlay" = "overlay";
 
 /* src/settings_window/colors.rs */
 "Palette" = "Palette";
@@ -586,6 +646,9 @@
 /* src/units.rs */
 "radius" = "radius";
 
+/* src/app/menu.rs */
+"Read from Figma or Sketch" = "Read from Figma or Sketch";
+
 /* src/overlay/actions.rs */
 "Reading the text…" = "Reading the text…";
 
@@ -606,6 +669,9 @@
 
 /* src/overlay/keys.rs */
 "Restored {n} items" = "Restored {n} items";
+
+/* src/overlay/draw.rs */
+"Return: keep note  ·  Esc: cancel" = "Return: keep note  ·  Esc: cancel";
 
 /* src/overlay/draw.rs */
 "Return: save  ·  Esc: cancel" = "Return: save  ·  Esc: cancel";
@@ -631,7 +697,7 @@
 /* src/settings_window/colors.rs */
 "Save the recent colors as a palette named" = "Save the recent colors as a palette named";
 
-/* src/overlay/actions.rs, src/overlay/draw.rs, src/overlay/naming.rs */
+/* src/overlay/actions.rs, src/overlay/draw.rs */
 "Save these measurements and guides as" = "Save these measurements and guides as";
 
 /* src/settings_window/mod.rs */
@@ -740,7 +806,13 @@
 "Still reading: the first time can take up to a minute" = "Still reading: the first time can take up to a minute";
 
 /* src/rulers.rs */
+"Stop Syncing" = "Stop Syncing";
+
+/* src/rulers.rs */
 "Straighten" = "Straighten";
+
+/* src/rulers.rs */
+"synced" = "synced";
 
 /* macos/intents/Intents.swift */
 "The name of a set saved with ⇧S while measuring." = "The name of a set saved with ⇧S while measuring.";
@@ -789,6 +861,9 @@
 
 /* src/settings.rs */
 "Very High" = "Very High";
+
+/* src/overlay/draw.rs */
+"W device frames  ·  ⇧N note  ·  ⇧B floating frame  ·  ⌥⌘E save as CSV  ·  ⇧⌥I next design image" = "W device frames  ·  ⇧N note  ·  ⇧B floating frame  ·  ⌥⌘E save as CSV  ·  ⇧⌥I next design image";
 
 /* src/settings.rs */
 "Yellow" = "Yellow";

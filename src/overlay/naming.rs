@@ -1,7 +1,8 @@
-//! ⇧S: naming a set in a text field on the overlay itself (a separate
-//! window would not reliably get the keyboard, as PixlSnapz is not the
-//! active app). Being a real text field, it takes paste, input methods, and
-//! the usual editing keys; Return saves and Esc cancels.
+//! ⇧S: naming a set, and ⇧N: typing a note, in a text field on the overlay
+//! itself (a separate window would not reliably get the keyboard, as
+//! PixlSnapz is not the active app). Being a real text field, it takes
+//! paste, input methods, and the usual editing keys; Return saves and Esc
+//! cancels.
 
 use std::cell::RefCell;
 
@@ -14,9 +15,10 @@ use objc2_app_kit::{
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize, NSString};
 
 use super::*;
+use session::NoteEdit;
 
 const WIDTH: f64 = 300.0;
-const HEIGHT: f64 = 30.0;
+pub(super) const HEIGHT: f64 = 30.0;
 
 define_class!(
     #[unsafe(super(NSObject))]
@@ -65,8 +67,9 @@ pub(super) fn edit_action(event: &objc2_app_kit::NSEvent) -> Option<Sel> {
     }
 }
 
-/// Shows the field with `suggestion` selected, in the active overlay.
-pub(super) fn start(suggestion: &str) {
+/// Shows the field with `suggestion` selected, in the middle of the active
+/// overlay, or with its top-left corner at `at` (view points).
+pub(super) fn start(suggestion: &str, at: Option<NSPoint>, label: &str) {
     let Some(mtm) = MainThreadMarker::new() else { return };
     if FIELD.with(|f| f.borrow().is_some()) {
         return;
@@ -81,12 +84,16 @@ pub(super) fn start(suggestion: &str) {
     };
     let field = NSTextField::textFieldWithString(&NSString::from_str(suggestion), mtm);
     field.setFont(Some(&NSFont::systemFontOfSize(17.0)));
-    field.setAlignment(NSTextAlignment::Center);
-    field.setFrame(NSRect::new(
-        NSPoint::new((size.width - WIDTH) / 2.0, (size.height - HEIGHT) / 2.0),
-        NSSize::new(WIDTH, HEIGHT),
-    ));
-    field.setAccessibilityLabel(Some(&NSString::from_str(&t!("Save these measurements and guides as"))));
+    field.setAlignment(if at.is_some() { NSTextAlignment::Left } else { NSTextAlignment::Center });
+    let origin = match at {
+        // The view is flipped: y grows downward.
+        Some(p) => {
+            NSPoint::new(p.x.clamp(0.0, (size.width - WIDTH).max(0.0)), p.y.clamp(0.0, (size.height - HEIGHT).max(0.0)))
+        }
+        None => NSPoint::new((size.width - WIDTH) / 2.0, (size.height - HEIGHT) / 2.0),
+    };
+    field.setFrame(NSRect::new(origin, NSSize::new(WIDTH, HEIGHT)));
+    field.setAccessibilityLabel(Some(&NSString::from_str(label)));
     // SAFETY: a plain NSObject subclass.
     let delegate: Retained<NamingDelegate> = unsafe { msg_send![NamingDelegate::alloc(mtm), init] };
     // SAFETY: the module keeps the delegate as long as the field.
@@ -101,13 +108,15 @@ pub(super) fn start(suggestion: &str) {
 
 /// Removes the field and gives the keyboard back to the overlay. The name
 /// typed, if there was a field.
-fn finish() -> Option<String> {
+fn finish() -> Option<(String, Option<NoteEdit>)> {
     let (field, _delegate) = FIELD.with(|f| f.borrow_mut().take())?;
+    let mut note = None;
     let name = field.stringValue().to_string();
     field.removeFromSuperview();
     let key = SESSION.with(|s| {
         s.borrow_mut().as_mut().map(|s| {
             s.naming = false;
+            note = s.note_edit.take();
             (s.overlays[s.active].window.clone(), s.overlays[s.active].view.clone())
         })
     });
@@ -115,7 +124,7 @@ fn finish() -> Option<String> {
         window.makeFirstResponder(Some(&view));
     }
     redraw_all();
-    Some(name)
+    Some((name, note))
 }
 
 /// Esc, or measuring ended: no set is saved.
@@ -123,8 +132,11 @@ pub(super) fn cancel() {
     finish();
 }
 
-/// Return: saves the set under the name typed.
+/// Return: saves the set under the name typed, or keeps the note.
 fn commit() {
-    let Some(name) = finish() else { return };
-    actions::save_set_as(name.trim());
+    match finish() {
+        Some((text, Some(note))) => actions::keep_note(note, text.trim()),
+        Some((name, None)) => actions::save_set_as(name.trim()),
+        None => {}
+    }
 }

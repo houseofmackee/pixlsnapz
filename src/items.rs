@@ -6,11 +6,13 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
+use crate::geometry::{line_angle, line_length};
 use crate::measure::{Cross, PxRect};
-use crate::settings::{Axes, Settings};
+use crate::settings::{Axes, Settings, Units};
+use crate::units::Scale;
 
 /// Something kept on screen, in pixels of its display.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Item {
     /// Distances around a clicked point.
@@ -41,12 +43,81 @@ pub enum Item {
         cy: f64,
         r: f64,
     },
+    /// A text note pinned to a point (its top-left corner).
+    Note {
+        x: f64,
+        y: f64,
+        text: String,
+    },
 }
 
 impl Item {
     pub fn is_guide(&self) -> bool {
         matches!(self, Item::VerticalGuide { .. } | Item::HorizontalGuide { .. })
     }
+}
+
+/// Kept items as CSV (⌥⌘E), one row per item: its kind, its display (1
+/// for the first), and its measurements in `units` (empty when they do not
+/// apply). Positions are from each display's top-left corner.
+pub fn to_csv(items: &[(usize, &Item, &Scale)], units: Units) -> String {
+    let u = units.suffix();
+    let mut out =
+        format!("kind,display,x ({u}),y ({u}),width ({u}),height ({u}),length ({u}),angle (deg),radius ({u}),text\n");
+    for (display, item, scale) in items {
+        let v = |px: f64| scale.format(px, units, false);
+        let none = String::new;
+        let (kind, x, y, w, h, len, angle, r, text) = match item {
+            Item::Area(r) => (
+                "box",
+                v(r.x0 as f64),
+                v(r.y0 as f64),
+                v(r.width() as f64),
+                v(r.height() as f64),
+                none(),
+                none(),
+                none(),
+                none(),
+            ),
+            Item::Cross { x, y, cross, axes } => {
+                let w = if *axes == Axes::Vertical { none() } else { v(cross.width() as f64) };
+                let h = if *axes == Axes::Horizontal { none() } else { v(cross.height() as f64) };
+                ("distances", v(*x as f64), v(*y as f64), w, h, none(), none(), none(), none())
+            }
+            Item::VerticalGuide { x } => {
+                ("vertical guide", v(*x as f64), none(), none(), none(), none(), none(), none(), none())
+            }
+            Item::HorizontalGuide { y } => {
+                ("horizontal guide", none(), v(*y as f64), none(), none(), none(), none(), none(), none())
+            }
+            Item::Line { x0, y0, x1, y1 } => {
+                let a = (line_angle(x1 - x0, y1 - y0) * 10.0).round() / 10.0;
+                let a = if a == 0.0 { 0.0 } else { a };
+                (
+                    "line",
+                    v(*x0),
+                    v(*y0),
+                    none(),
+                    none(),
+                    v(line_length(x1 - x0, y1 - y0)),
+                    format!("{a}"),
+                    none(),
+                    none(),
+                )
+            }
+            Item::Circle { cx, cy, r } => ("circle", v(*cx), v(*cy), none(), none(), none(), none(), v(*r), none()),
+            Item::Note { x, y, text } => ("note", v(*x), v(*y), none(), none(), none(), none(), none(), text.clone()),
+        };
+        let cells = [kind.to_string(), (display + 1).to_string(), x, y, w, h, len, angle, r, csv_cell(&text)];
+        out.push_str(&cells.join(","));
+        out.push('\n');
+    }
+    out
+}
+
+/// A CSV cell: quoted when it has a comma, quote, or line break.
+fn csv_cell(text: &str) -> String {
+    if text.contains([',', '"', '\n', '\r']) { format!("\"{}\"", text.replace('"', "\"\"")) } else { text.to_string() }
 }
 
 /// An item and the display it was on.
@@ -107,7 +178,7 @@ impl SavedSession {
                     .iter()
                     .position(|d| d.id == s.display && same_size(d))
                     .or_else(|| displays.iter().position(same_size))?;
-                Some((index, s.item))
+                Some((index, s.item.clone()))
             })
             .collect()
     }
@@ -218,6 +289,7 @@ mod tests {
                 ),
                 saved(1, 200, Item::Line { x0: 1.5, y0: 2.0, x1: 30.0, y1: 40.5 }),
                 saved(1, 200, Item::Circle { cx: 50.0, cy: 60.5, r: 25.25 }),
+                saved(1, 200, Item::Note { x: 8.0, y: 9.5, text: "Padding \"16\" here".into() }),
             ],
         };
         let dir = tempdir();
@@ -279,6 +351,26 @@ mod tests {
         sets.save_to(&path).unwrap();
         assert_eq!(SavedSets::load_from(&path), sets);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn exports_csv() {
+        let scale = Scale::new(2.0, 0, 0.0, 0.0, 100);
+        let items = [
+            Item::Area(PxRect { x0: 10, y0: 20, x1: 250, y1: 116 }),
+            Item::Line { x0: 0.0, y0: 0.0, x1: 30.0, y1: -40.0 },
+            Item::VerticalGuide { x: 64 },
+            Item::Note { x: 2.0, y: 4.0, text: "Gap, \"wide\"".into() },
+        ];
+        let rows: Vec<_> = items.iter().enumerate().map(|(n, i)| (n / 2, i, &scale)).collect();
+        assert_eq!(
+            to_csv(&rows, Units::Points),
+            "kind,display,x (pt),y (pt),width (pt),height (pt),length (pt),angle (deg),radius (pt),text\n\
+             box,1,5,10,120,48,,,,\n\
+             line,1,0,0,,,25,53.1,,\n\
+             vertical guide,2,32,,,,,,,\n\
+             note,2,1,2,,,,,,\"Gap, \"\"wide\"\"\"\n"
+        );
     }
 
     fn tempdir() -> PathBuf {

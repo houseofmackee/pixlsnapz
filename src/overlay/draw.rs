@@ -13,7 +13,7 @@ use objc2_foundation::{NSDictionary, NSPoint, NSRect, NSSize, NSString};
 use crate::color::contrast_text;
 use crate::items::Item;
 use crate::measure::{Cross, PxRect, aspect_ratio, columns, grid_lines, line_angle, line_length};
-use crate::settings::{Axes, Grid};
+use crate::settings::{Axes, Grid, OverlayBlend};
 
 pub(super) fn color(rgb: [f64; 3], alpha: f64) -> Retained<NSColor> {
     NSColor::colorWithSRGBRed_green_blue_alpha(rgb[0], rgb[1], rgb[2], alpha)
@@ -390,7 +390,7 @@ pub(super) fn draw_alignment(o: &Overlay, x: usize, y: usize, rgb: [f64; 3]) {
     path.stroke();
 }
 
-pub(super) const HINTS: [&str; 4] = [
+pub(super) const HINTS: [&str; 5] = [
     n!(
         "Drag: area  ·  ⌘/right-drag: no snap  ·  ⌥-drag or L: line (from a line's end: angle)  ·  E: circle  ·  ⇧: crosshair, square, 45°  ·  \
      Click: keep"
@@ -405,6 +405,7 @@ pub(super) const HINTS: [&str; 4] = [
         "⌘C copy  ·  T size format  ·  ⌘S ⇧⌘C screenshot  ·  ⌘E CleanShotZ  ·  ⌥⌘C text  ·  ⌘P pin  ·  M measurements in screenshots  ·  \
      ⇧S ⇧R sets  ·  B keep on screen  ·  ⌫ remove  ·  C clear  ·  R restore  ·  ? hints  ·  Esc done"
     ),
+    n!("W device frames  ·  ⇧N note  ·  ⇧B floating frame  ·  ⌥⌘E save as CSV  ·  ⇧⌥I next design image"),
 ];
 
 /// The design image over the screen, at its opacity or as a difference.
@@ -415,15 +416,22 @@ fn draw_design_overlay(s: &Session, o: &Overlay) {
         NSPoint::new(st.overlay_x / o.scale, st.overlay_y / o.scale),
         NSSize::new(w / o.scale, h / o.scale),
     );
-    let (operation, fraction) = if st.overlay_difference {
-        // The overlay window is transparent: to take the difference with
-        // the screen, the screen must be drawn into it first.
-        if !st.freeze {
-            o.image.drawInRect(NSRect::new(NSPoint::new(0.0, 0.0), o.size));
+    let blend = match st.overlay_blend {
+        OverlayBlend::Normal => None,
+        OverlayBlend::Difference => Some(NSCompositingOperation::Difference),
+        OverlayBlend::Multiply => Some(NSCompositingOperation::Multiply),
+        OverlayBlend::Overlay => Some(NSCompositingOperation::Overlay),
+    };
+    let (operation, fraction) = match blend {
+        // The overlay window is transparent: to mix with the screen, the
+        // screen must be drawn into it first.
+        Some(operation) => {
+            if !st.freeze {
+                o.image.drawInRect(NSRect::new(NSPoint::new(0.0, 0.0), o.size));
+            }
+            (operation, 1.0)
         }
-        (NSCompositingOperation::Difference, 1.0)
-    } else {
-        (NSCompositingOperation::SourceOver, st.overlay_opacity.clamp(0.05, 1.0))
+        None => (NSCompositingOperation::SourceOver, st.overlay_opacity.clamp(0.05, 1.0)),
     };
     // SAFETY: plain drawing; `respectFlipped` keeps the image upright.
     unsafe {
@@ -446,7 +454,7 @@ fn draw_handles(s: &Session, o: &Overlay, n: usize, rgb: [f64; 3]) {
         Item::Line { x0, y0, x1, y1 } => vec![(x0, y0), (x1, y1)],
         Item::Circle { cx, cy, r } => vec![(cx, cy), (cx + r, cy)],
         Item::Cross { x, y, .. } => vec![(x as f64 + 0.5, y as f64 + 0.5)],
-        Item::VerticalGuide { .. } | Item::HorizontalGuide { .. } => Vec::new(),
+        Item::VerticalGuide { .. } | Item::HorizontalGuide { .. } | Item::Note { .. } => Vec::new(),
     };
     let size = lw(7.0);
     for (px, py) in points {
@@ -562,12 +570,53 @@ fn draw_matches(s: &Session, o: &Overlay, index: usize, target: PxRect, skip: Op
 }
 
 /// ⇧S: the title and keys around the name field (a real text field, in
-/// the middle of the screen).
-fn draw_naming(o: &Overlay) {
+/// the middle of the screen). ⇧N: the keys below the note field.
+fn draw_naming(s: &Session, o: &Overlay) {
+    if let Some(note) = s.note_edit {
+        let at = NSPoint::new(note.x / o.scale, note.y / o.scale + super::naming::HEIGHT + 6.0);
+        pill(&t!("Return: keep note  ·  Esc: cancel"), at, o.size, 11.0, &dark());
+        return;
+    }
     let center = NSPoint::new(o.size.width / 2.0, o.size.height / 2.0);
     let title = t!("Save these measurements and guides as");
     pill_centered(&title, NSPoint::new(center.x, center.y - 34.0), o.size, 13.0, &dark());
     pill_centered(&t!("Return: save  ·  Esc: cancel"), NSPoint::new(center.x, center.y + 34.0), o.size, 11.0, &dark());
+}
+
+/// A note (⇧N): its text in a label in the guide color, its top-left
+/// corner at (x, y) pixels, with a small tail pointing there.
+fn draw_note(o: &Overlay, x: f64, y: f64, text: &str, rgb: [f64; 3]) {
+    let (px, py) = (x / o.scale, y / o.scale);
+    let tail = NSBezierPath::bezierPath();
+    tail.moveToPoint(NSPoint::new(px, py));
+    tail.lineToPoint(NSPoint::new(px + 10.0, py + 2.0));
+    tail.lineToPoint(NSPoint::new(px + 2.0, py + 10.0));
+    tail.closePath();
+    color(rgb, 1.0).setFill();
+    tail.fill();
+    pill(text, NSPoint::new(px, py), o.size, super::session::NOTE_FONT, &color(rgb, 1.0));
+}
+
+/// W: a device frame, dashed, with its safe areas shaded and its name.
+fn draw_device(o: &Overlay, r: PxRect, device: &crate::devices::Device, rgb: [f64; 3]) {
+    let rect = o.rect_pt(r);
+    let zoom = o.measure.zoom;
+    color(rgb, 0.18).setFill();
+    let (top, bottom) = (device.safe_top * zoom, device.safe_bottom * zoom);
+    NSBezierPath::fillRect(NSRect::new(rect.origin, NSSize::new(rect.size.width, top.min(rect.size.height))));
+    if bottom > 0.0 && rect.size.height > bottom {
+        let y = rect.origin.y + rect.size.height - bottom;
+        NSBezierPath::fillRect(NSRect::new(NSPoint::new(rect.origin.x, y), NSSize::new(rect.size.width, bottom)));
+    }
+    let path = NSBezierPath::bezierPathWithRect(rect);
+    path.setLineWidth(lw(1.5));
+    let dash = [6.0f64, 4.0];
+    // SAFETY: `dash` holds two values.
+    unsafe { path.setLineDash_count_phase(dash.as_ptr().cast_mut().cast(), 2, 0.0) };
+    color(rgb, 1.0).setStroke();
+    path.stroke();
+    let label = device.label();
+    pill(&label, NSPoint::new(rect.origin.x + 6.0, rect.origin.y + top + 6.0), o.size, 11.0, &color(rgb, 1.0));
 }
 
 /// The origin (0): a small target with "0, 0".
@@ -625,6 +674,7 @@ pub(super) fn draw(index: usize) {
                 Item::Cross { x, y, cross, axes } => draw_cross(s, o, *x, *y, cross, *axes, rgb),
                 Item::Line { x0, y0, x1, y1 } => draw_line(s, o, (*x0, *y0, *x1, *y1), rgb),
                 Item::Circle { cx, cy, r } => draw_circle(s, o, (*cx, *cy, *r), rgb),
+                Item::Note { x, y, text } => draw_note(o, *x, *y, text, rgb),
                 Item::VerticalGuide { .. } | Item::HorizontalGuide { .. } => {}
             }
         }
@@ -681,9 +731,22 @@ pub(super) fn draw(index: usize) {
                     // Picking a color: just the loupe.
                 } else if let Some(r) = window {
                     draw_area(s, o, r, rgb);
+                    // The inspector: what the element is, above it.
+                    if let Some(label) = &s.control_label {
+                        let rect = o.rect_pt(r);
+                        let h = pill_size(label, 11.0).height;
+                        let y = if rect.origin.y >= h + 6.0 {
+                            rect.origin.y - h - 4.0
+                        } else {
+                            rect.origin.y + rect.size.height + 4.0
+                        };
+                        pill(label, NSPoint::new(rect.origin.x, y), o.size, 11.0, &dark());
+                    }
                 } else if let Some((n, area)) = s.area_under(index, x, y).filter(|_| s.option) {
                     // ⌥ over a kept box: its spacing to everything around it.
                     draw_spacing(s, o, area, s.spacing_of(index, n, area), rgb);
+                } else if let Some((r, device)) = s.device_frame(index, p) {
+                    draw_device(o, r, device, rgb);
                 } else {
                     let c = s.cross_at(index, x, y);
                     draw_cross(s, o, x, y, &c, s.settings.axes, rgb);
@@ -724,7 +787,7 @@ pub(super) fn draw(index: usize) {
         }
 
         if index == s.active && s.naming {
-            draw_naming(o);
+            draw_naming(s, o);
         } else if index == s.active
             && let Some((text, at)) = &s.toast
             && at.elapsed() < TOAST_TIME

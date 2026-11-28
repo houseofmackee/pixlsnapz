@@ -139,6 +139,45 @@ impl Grid {
 }
 
 /// Design zoom levels offered in the menu, in percent.
+/// How the design overlay's image mixes with the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum OverlayBlend {
+    /// Laid over at its opacity.
+    #[default]
+    Normal,
+    /// What matches turns black.
+    Difference,
+    /// Darkens: good for line art over a screen.
+    Multiply,
+    /// Mixes the two, keeping highlights and shadows.
+    Overlay,
+}
+
+impl OverlayBlend {
+    pub fn name(self) -> &'static str {
+        match self {
+            OverlayBlend::Normal => n!("normal"),
+            OverlayBlend::Difference => n!("difference"),
+            OverlayBlend::Multiply => n!("multiply"),
+            OverlayBlend::Overlay => n!("overlay"),
+        }
+    }
+}
+
+/// A design image used before, with where it was placed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DesignImage {
+    pub path: String,
+    #[serde(default)]
+    pub x: f64,
+    #[serde(default)]
+    pub y: f64,
+}
+
+/// How many design images are remembered.
+pub const RECENT_DESIGN_IMAGES: usize = 6;
+
 /// Modifier keys that, held on their own, measure until released.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -240,8 +279,13 @@ pub struct Settings {
     pub overlay_visible: bool,
     /// From 0 to 1.
     pub overlay_opacity: f64,
-    /// Show the difference between the image and the screen instead.
+    /// How the image mixes with the screen.
+    pub overlay_blend: OverlayBlend,
+    /// 0.3.x: the difference look, read as `overlay_blend` = difference.
+    #[serde(skip_serializing)]
     pub overlay_difference: bool,
+    /// Design images used before (the current one first), with their places.
+    pub overlay_recent: Vec<DesignImage>,
     /// The image's top-left corner, in screen pixels.
     pub overlay_x: f64,
     pub overlay_y: f64,
@@ -253,6 +297,9 @@ pub struct Settings {
     /// ⌃ snaps to buttons, fields, and other elements inside windows, not
     /// just windows (needs Accessibility permission).
     pub element_snapping: bool,
+    /// Reads the design zoom from Figma or Sketch, when one is in front as
+    /// measuring starts (needs Accessibility permission).
+    pub auto_design_zoom: bool,
 }
 
 impl Default for Settings {
@@ -288,12 +335,15 @@ impl Default for Settings {
             overlay_image: String::new(),
             overlay_visible: false,
             overlay_opacity: 0.5,
+            overlay_blend: OverlayBlend::Normal,
             overlay_difference: false,
+            overlay_recent: Vec::new(),
             overlay_x: 0.0,
             overlay_y: 0.0,
             color_shortcut: "shift+cmd+2".into(),
             hold_keys: HoldKeys::Off,
             element_snapping: false,
+            auto_design_zoom: false,
         }
     }
 }
@@ -320,7 +370,44 @@ impl Settings {
     }
 
     pub fn from_toml(text: &str) -> Result<Settings> {
-        Ok(toml::from_str(text)?)
+        let mut s: Settings = toml::from_str(text)?;
+        if std::mem::take(&mut s.overlay_difference) {
+            s.overlay_blend = OverlayBlend::Difference;
+        }
+        Ok(s)
+    }
+
+    /// Makes `path` the design image, placed at `at` (screen pixels), or
+    /// where it was last time when it was used before. The current image
+    /// and its place go to the front of `overlay_recent`.
+    pub fn use_design_image(&mut self, path: &str, at: (f64, f64)) {
+        self.remember_design_image();
+        let place = self.overlay_recent.iter().find(|d| d.path == path).map_or(at, |d| (d.x, d.y));
+        self.overlay_image = path.to_string();
+        (self.overlay_x, self.overlay_y) = place;
+        self.remember_design_image();
+    }
+
+    /// Puts the current design image and its place first in `overlay_recent`.
+    pub fn remember_design_image(&mut self) {
+        if self.overlay_image.is_empty() {
+            return;
+        }
+        let path = self.overlay_image.clone();
+        self.overlay_recent.retain(|d| d.path != path);
+        self.overlay_recent.insert(0, DesignImage { path, x: self.overlay_x, y: self.overlay_y });
+        self.overlay_recent.truncate(RECENT_DESIGN_IMAGES);
+    }
+
+    /// The design image after the current one in `overlay_recent`, oldest
+    /// wrapping to the newest; `None` with fewer than two.
+    pub fn next_design_image(&self) -> Option<String> {
+        if self.overlay_recent.len() < 2 {
+            return None;
+        }
+        // The current image is first: the next is the oldest of the rest,
+        // so repeated presses go through them all.
+        self.overlay_recent.last().map(|d| d.path.clone())
     }
 
     pub fn save(&self) -> Result<()> {
@@ -404,14 +491,19 @@ impl Settings {
     /// The next overlay look: 25, 50, 75, and 100% opacity, then the
     /// difference view, then 25% again.
     pub fn step_overlay_look(&mut self) {
-        if self.overlay_difference {
-            self.overlay_difference = false;
-            self.overlay_opacity = 0.25;
-        } else if self.overlay_opacity >= 0.99 {
-            self.overlay_difference = true;
-        } else {
-            self.overlay_opacity = ((self.overlay_opacity * 4.0).floor() + 1.0).min(4.0) / 4.0;
-        }
+        self.overlay_blend = match self.overlay_blend {
+            OverlayBlend::Normal if self.overlay_opacity >= 0.99 => OverlayBlend::Difference,
+            OverlayBlend::Normal => {
+                self.overlay_opacity = ((self.overlay_opacity * 4.0).floor() + 1.0).min(4.0) / 4.0;
+                OverlayBlend::Normal
+            }
+            OverlayBlend::Difference => OverlayBlend::Multiply,
+            OverlayBlend::Multiply => OverlayBlend::Overlay,
+            OverlayBlend::Overlay => {
+                self.overlay_opacity = 0.25;
+                OverlayBlend::Normal
+            }
+        };
     }
 
     /// The next design zoom preset up or down.
@@ -564,9 +656,13 @@ mod tests {
         s.step_overlay_look();
         assert_eq!(s.overlay_opacity, 1.0);
         s.step_overlay_look();
-        assert!(s.overlay_difference);
+        assert_eq!(s.overlay_blend, OverlayBlend::Difference);
         s.step_overlay_look();
-        assert!(!s.overlay_difference);
+        assert_eq!(s.overlay_blend, OverlayBlend::Multiply);
+        s.step_overlay_look();
+        assert_eq!(s.overlay_blend, OverlayBlend::Overlay);
+        s.step_overlay_look();
+        assert_eq!(s.overlay_blend, OverlayBlend::Normal);
         assert_eq!(s.overlay_opacity, 0.25);
         s.overlay_opacity = 0.3;
         s.step_overlay_look();
@@ -583,5 +679,30 @@ mod tests {
     fn invalid_shortcut_falls_back() {
         let s = Settings { shortcut: "nonsense".into(), ..Settings::default() };
         assert_eq!(s.shortcut().to_string(), "⇧⌘1");
+    }
+
+    #[test]
+    fn design_images() {
+        // 0.3.x settings with the difference look still read as difference.
+        let s = Settings::from_toml("overlay_difference = true\n").unwrap();
+        assert_eq!(s.overlay_blend, OverlayBlend::Difference);
+        assert!(!toml::to_string(&s).unwrap().contains("overlay_difference"));
+
+        let mut s =
+            Settings { overlay_image: "/a.png".into(), overlay_x: 10.0, overlay_y: 20.0, ..Settings::default() };
+        assert_eq!(s.next_design_image(), None);
+        s.use_design_image("/b.png", (5.0, 6.0));
+        assert_eq!((s.overlay_image.as_str(), s.overlay_x, s.overlay_y), ("/b.png", 5.0, 6.0));
+        s.overlay_x = 7.0;
+        // Back to a: it comes back where it was, and b keeps its new place.
+        let next = s.next_design_image().unwrap();
+        assert_eq!(next, "/a.png");
+        s.use_design_image(&next, (0.0, 0.0));
+        assert_eq!((s.overlay_x, s.overlay_y), (10.0, 20.0));
+        assert_eq!(s.overlay_recent[1], DesignImage { path: "/b.png".into(), x: 7.0, y: 6.0 });
+        for n in 0..10 {
+            s.use_design_image(&format!("/{n}.png"), (0.0, 0.0));
+        }
+        assert_eq!(s.overlay_recent.len(), RECENT_DESIGN_IMAGES);
     }
 }

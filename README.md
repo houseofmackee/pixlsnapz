@@ -37,9 +37,12 @@ Apple silicon, macOS 14 Sonoma or later.
 - **Spacing**: hold ⌥ over a kept box to see its distance to the nearest box, guide, or screen edge on every side
 - **Edit what you kept**: hover a kept box, line, circle, guide, or point to see its handles; drag a handle to resize, or the outline or line to move it. ⌫ removes the item under the pointer
 - **Smart guides**: while you draw or edit a box, dashed lines show where its edges or center line up with another kept box, and an "=" marks boxes of the same width or height; matching gaps in the ⌥ spacing view get an "=" too
-- **Window and element snapping**: hold ⌃ over a window to see its frame and size, and ⌃-click to keep it as a box; ⌃-drag from one to another keeps a box around both. Turn on Snap to Buttons and Fields in Settings (it asks for Accessibility permission) and ⌃ picks out the button, field, or image under the pointer instead
+- **Window and element snapping**: hold ⌃ over a window to see its frame and size, and ⌃-click to keep it as a box; ⌃-drag from one to another keeps a box around both. Turn on Snap to Buttons and Fields in Settings (it asks for Accessibility permission) and ⌃ picks out the button, field, or image under the pointer instead, with what it is and its name above it (such as `button: Save`)
 - **Measurement sets**: ⇧S saves what is on screen (boxes, lines, guides, and points) under a name, ⇧R cycles through the saved sets, and Measurement Sets in the menu starts measuring with one or deletes it; handy for checking the same layout again after a change
 - **Links**: `pixlsnapz://` links start measuring (optionally with a saved set), pick a color, open a ruler, the Colors window, or a Settings tab, for launchers and scripts (see [Usage](#usage))
+- **Notes**: ⇧N types a note at the pointer, kept with the measurements (in sets, screenshots, and the next session); ⇧N over a note edits it, and an empty note removes it
+- **Export measurements**: ⌥⌘E saves what is on screen as a CSV file in the screenshot folder: each box, distance, guide, line, circle, and note, with its position and size in the chosen units
+- **Device frames**: W shows the screen of an iPhone, iPad, or Apple Watch (with its safe areas), or a web breakpoint's width, at the pointer, at the design zoom; W again goes to the next, and a click keeps the frame as a box
 - **Guides**: press V or H for a vertical or horizontal guide at the pointer; guides snap to nearby edges, show the distances between each other and to the screen edges, and move with the arrow keys
 - **Line ruler**: ⌥-drag (or press L for the line tool) to measure the length and angle of any line, with a protractor arc; hold ⇧ to snap to 45°
 - **Protractor**: start (or end) a line at the end of a kept line, and the angle between the two shows with an arc; ⌘C copies it, such as `125.5°`
@@ -55,14 +58,15 @@ Apple silicon, macOS 14 Sonoma or later.
 - **Color vision**: ⇧Z shows the loupe as people with protanopia, deuteranopia, tritanopia, or achromatopsia see it
 - **Screenshots**: ⌘S saves the last area as a PNG on the Desktop (⇧⌘C copies it), with the measurements drawn in (M turns that off); hold ⌥ for padding around it. ⌘E opens it in [CleanShotZ](https://github.com/houseofmackee/cleanshotz) to annotate. ⌘P pins the area as a picture that floats above other windows (drag it, scroll to fade it, double-click to close it), and ⌥⌘C copies the text in it, recognized on your Mac
 - **Copy sizes as code**: T switches what ⌘C copies: `120 × 48`, CSS (`width: 120px; height: 48px;`), Tailwind (`w-[120px] h-[48px]`), SwiftUI (`.frame(width: 120, height: 48)`), or `CGSize(width: 120, height: 48)`
-- **Design overlay**: lay a design image (such as a mockup exported at @2x) over the real app at 25% to 100% opacity, or as a difference that turns everything matching black; one image pixel is one screen pixel
+- **Design overlay**: lay a design image (such as a mockup exported at @2x) over the real app at 25% to 100% opacity, or blended with the screen: difference (everything matching turns black), multiply, or overlay (⇧I steps through them). One image pixel is one screen pixel. ⇧⌥I switches to the next of the last six images used, each where you placed it, and they are listed in the menu's Design Overlay submenu
 - **Freeze screen**: measure a still copy of the screen, so menus and animations stay put
 - **Live mode**: ⇧F finds edges in the screen as it changes (animations, video, scrolling) instead of the snapshot taken when measuring started
-- **Floating rulers**: Rulers in the menu opens rulers with tick marks in the chosen units that stay on screen while you work, at any angle; drag one to move it, drag its far end to change its length (with ⌥ to turn it, ⇧ snapping to 15°), and right-click it to turn it 90°, straighten it, change units, or close it. A clicked ruler also takes the arrow keys (⇧: ten points), ⌥ arrows to turn it by a degree (⇧: 15°, ⌃: 0.1°), R to turn it 90°, and ⌫ to close; with ⌃, moving it or dragging its end snaps to window edges. Its menu adds marks at 1/4, 1/3, 1/2, 2/3, 3/4, and the golden ratio, and a dark look for dark backgrounds. A red line follows the pointer with its position, clicks beside a turned ruler go through to what is underneath, and rulers come back where they were after a restart
+- **Floating rulers**: Rulers in the menu opens rulers with tick marks in the chosen units that stay on screen while you work, at any angle; drag one to move it, drag its far end to change its length (with ⌥ to turn it, ⇧ snapping to 15°), and right-click it to turn it 90°, straighten it, change units, or close it. A clicked ruler also takes the arrow keys (⇧: ten points), ⌥ arrows to turn it by a degree (⇧: 15°, ⌃: 0.1°), R to turn it 90°, and ⌫ to close; with ⌃, moving it or dragging its end snaps to window edges. Its menu adds marks at 1/4, 1/3, 1/2, 2/3, 3/4, and the golden ratio, and a dark look for dark backgrounds. Add Synced Ruler in its menu opens a second ruler that keeps the same length and angle as the first, to compare two places (a colored stripe marks synced rulers). A red line follows the pointer with its position, clicks beside a turned ruler go through to what is underneath, and rulers come back where they were after a restart
+- **Floating frames**: ⇧B turns a kept box into an outline that floats above other windows with its size, to line things up against while you work. Clicks inside go through; drag the outline to move it, the bottom-right corner to resize it, or use the arrow keys, and right-click it for a grid (thirds or 8 points). Frames come back after a restart
 - **Shortcuts actions**: Measure (optionally with a saved set), Pick Color, New Ruler, and Show Colors in the Shortcuts app, for automations and keyboard launchers, in every language PixlSnapz speaks
 - **Contrast checker**: press K on one color and K again on another to copy the WCAG contrast ratio and grade with the newer APCA contrast (the first color as text, the second as its background), such as `4.54:1  AA  ·  Lc 72`; a live readout with both swatches follows the pointer in between
 - **Units**: points, pixels, CSS rem (with the root font size you set), millimeters, or inches (real sizes from what each display reports, or a PPI you set), optional unit labels, and the aspect ratio of areas (`16:9`). Press 0 to set an origin anywhere: positions are then measured from it
-- **Design zoom**: measure a design shown at 200% (or 25% to 400%) in its own units; D and ⇧D change it while measuring
+- **Design zoom**: measure a design shown at 200% (or 25% to 400%) in its own units; D and ⇧D change it while measuring. Turn on Read from Figma or Sketch in the Design Zoom menu (it asks for Accessibility permission), and measuring in front of Figma or Sketch uses the zoom the app shows
 - **Grids**: press O for a square grid or a column layout grid (columns, gutter, and margin are adjustable), over the whole screen or inside the last area
 - **Keep on screen**: press B to stop measuring but leave the measurements up while you keep working; clicks go through them, and the next measuring session picks them up again
 - **Settings window** with every option in tabs, and a shortcut recorder
@@ -136,11 +140,13 @@ The menu bar icon's menu also has Pick Color, Measurement Sets, Rulers, Colors�
 | ⇧P | Switch the color format: hex, RGB, HSL, HSB, LAB, OKLCH, SwiftUI, AppKit |
 | ⌘S / ⇧⌘C | Save / copy a screenshot of the last area (⌥: with padding) |
 | ⌘E | Open the last area, with its measurements, in CleanShotZ |
+| ⌥⌘E | Save the measurements on screen as a CSV file in the screenshot folder |
 | ⌥⌘C | Copy the text in the box under the pointer, or the last box |
 | ⌘P | Pin the box under the pointer, or the last box, as a floating picture |
 | I | Design overlay on or off (asks for an image the first time) |
 | ⌥I | Choose another design image |
-| ⇧I | Design overlay: 25, 50, 75, 100% opacity, then difference |
+| ⇧⌥I | Switch to the next design image used before |
+| ⇧I | Design overlay: 25, 50, 75, 100% opacity, then difference, multiply, and overlay |
 | ⌘ arrow keys | Move the design overlay by a pixel (⇧: ten) |
 | ⌘I | Put the design overlay's top-left corner at the pointer |
 | M | Measurements in screenshots on or off |
@@ -155,6 +161,9 @@ The menu bar icon's menu also has Pick Color, Measurement Sets, Rulers, Colors�
 | K | Contrast: pick the first color, then compare and copy |
 | O | Grid: off, square, columns |
 | B | Keep the measurements on screen and stop measuring |
+| ⇧B | Float the box under the pointer, or the last box, as a frame above other windows |
+| ⇧N | Add a note at the pointer, or edit the note under it |
+| W | Device frames at the pointer: iPhone, iPad, Apple Watch, then web breakpoints, then off (a click keeps one as a box) |
 | S | Snapping on or off |
 | Scroll, [ and ] | Lower or raise the edge tolerance |
 | N | Smooth edges on or off (photos and gradients) |
@@ -215,15 +224,16 @@ size_format = "plain"        # or "css", "tailwind", "swiftui", "cgsize"
 overlay_image = ""           # the design overlay's image file
 overlay_visible = false
 overlay_opacity = 0.5        # 0 to 1
-overlay_difference = false   # show the difference with the screen instead
+overlay_blend = "normal"     # or "difference", "multiply", "overlay"
 overlay_x = 0.0              # the image's top-left corner, in screen pixels
 overlay_y = 0.0
 color_shortcut = "shift+cmd+2"  # picks a color; "" for none
 hold_keys = "off"            # or "control_option", "option_command", "control_command"
 element_snapping = false     # ⌃ also snaps to buttons and fields (needs Accessibility permission)
+auto_design_zoom = false     # read the design zoom from Figma or Sketch (needs Accessibility permission)
 ```
 
-The last session's measurements and guides are kept in `last-session.toml` next to the settings, for R, recent colors in `colors.toml`, saved measurement sets in `sets.toml`, palettes in `palettes.toml`, and open rulers in `rulers.toml`.
+The last session's measurements and guides are kept in `last-session.toml` next to the settings, for R, recent colors in `colors.toml`, saved measurement sets in `sets.toml`, palettes in `palettes.toml`, open rulers in `rulers.toml`, and floating frames in `frames.toml`. The design images used before are listed in the settings, under `overlay_recent`.
 
 ## Build and run
 
@@ -251,11 +261,11 @@ python3 -I scripts/strings.py  # update the translators' template after changing
 
 The edge detection (`src/measure.rs`), units (`src/units.rs`), and geometry (`src/geometry.rs`) work on plain numbers and RGBA buffers with no AppKit dependency, so they are fully unit tested. Two UI tests run without the test harness, because AppKit needs the main thread: `tests/settings_layout.rs` builds the real Settings window in every language and checks that no control overlaps another, leaves its tab, or has its text cut off, that VoiceOver can name every control, and that each tab's content matches `tests/snapshots/settings_layout.txt` (after an intended change, review the diff and run `UPDATE_SNAPSHOTS=1 cargo test --test settings_layout`); `tests/overlay_render.rs` renders kept measurements over a made-up screenshot and checks the pixels where outlines, labels, guides, lines, and circles must be, also in high contrast; what measuring shows live (the protractor arc, "=" on equal gaps, and smart guides while drawing), each against a case where it must not appear; and floating rulers at several angles. The rest is AppKit through `objc2`, in the library too so the UI tests can build it (`src/main.rs` is only the command line):
 
-- `src/capture.rs` takes a screenshot of each display with ScreenCaptureKit, and lists other apps' window frames (for ⌃); `src/elements.rs` finds the button or field under the pointer through the Accessibility API.
+- `src/capture.rs` takes a screenshot of each display with ScreenCaptureKit, and lists other apps' window frames (for ⌃); `src/elements.rs` finds the button or field under the pointer, and a design app's zoom, through the Accessibility API.
 - `src/overlay/` shows one transparent, non-activating panel per display: `mod.rs` (starting and ending a session, accessibility), `view.rs` (window, view, and mouse input), `session.rs` (session state and logic), `keys.rs` (keyboard commands), `actions.rs` (copying, contrast, screenshots, and saving sets), `draw.rs` (drawing), `loupe.rs` (the magnifier), and `live.rs` (live mode's repeated captures).
 - `src/settings_window/` is the Settings window (`mod.rs`), its shortcut recorder (`recorder.rs`), its app and folder pickers (`pickers.rs`), and the Colors window (`colors.rs`).
 - `src/app/` owns the menu bar item, the global shortcuts (Carbon `RegisterEventHotKey`, which needs no extra permission), `pixlsnapz://` links, and alerts (`mod.rs`), the menu (`menu.rs`), and hold to measure (`hold.rs`).
-- `src/rulers.rs` is the floating rulers; `src/items.rs`, `src/color.rs`, and `src/integrations.rs` hold the saved sessions and sets, colors and palettes, and links, as plain, tested code.
+- `src/rulers.rs` is the floating rulers, `src/frames.rs` the floating frames, `src/pins.rs` pinned screenshots, `src/ocr.rs` text recognition, and `src/devices.rs` the device frames' sizes; `src/items.rs` (also the CSV export), `src/color.rs`, and `src/integrations.rs` hold the saved sessions and sets, colors and palettes, and links, as plain, tested code.
 - `macos/intents/Intents.swift` is the Shortcuts actions (App Intents), which call the app's link handler; `build.rs` builds them into the app.
 - `src/updates.rs` loads Sparkle at runtime.
 - `src/i18n.rs` translates text: `t!("…")` for literals (with named `{placeholders}`), `n!("…")` for names translated where shown. The menu, Settings, and alert helpers translate the titles passed to them. `scripts/strings.py` collects all of it, plus the Shortcuts actions' titles and descriptions from `macos/intents/Intents.swift`, into `macos/en.lproj/Localizable.strings`, the template; translations are `macos/<language>.lproj/Localizable.strings` (plus `InfoPlist.strings` for the Screen Recording prompt). To add a language, copy the template there, translate the values, add the language to `CFBundleLocalizations` in `macos/Info.plist`, and run the checks: the Settings layout test also checks every translation for cut-off text.

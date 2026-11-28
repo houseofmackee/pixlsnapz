@@ -238,8 +238,100 @@ pub(super) fn save_set() {
         suggestion = Some(name);
     });
     if let Some(name) = suggestion {
-        super::naming::start(&name);
+        super::naming::start(&name, None, &t!("Save these measurements and guides as"));
     }
+}
+
+/// Reads the zoom of design app `pid` (named `name`) on another thread, and
+/// measures at it for this session once it is known.
+pub(super) fn read_design_zoom(pid: i32, name: &'static str) {
+    let (tx, rx) = std::sync::mpsc::channel::<Option<u32>>();
+    std::thread::spawn(move || {
+        let _ = tx.send(crate::elements::design_zoom(pid));
+    });
+    let ticks = std::cell::Cell::new(0u32);
+    let block = block2::RcBlock::new(move |timer: std::ptr::NonNull<objc2_foundation::NSTimer>| {
+        ticks.set(ticks.get() + 1);
+        let result = match rx.try_recv() {
+            Ok(result) => result,
+            // Still looking; give up after five seconds.
+            Err(std::sync::mpsc::TryRecvError::Empty) if ticks.get() < 50 => return,
+            Err(_) => None,
+        };
+        // SAFETY: the timer calling this block.
+        unsafe { timer.as_ref() }.invalidate();
+        update(|s| match result {
+            Some(zoom) => {
+                for o in &mut s.overlays {
+                    o.measure.zoom = f64::from(zoom) / 100.0;
+                }
+                s.toast(t!("Design zoom from {app}: {zoom}%", app = name, zoom));
+            }
+            None => s.toast(t!("Could not read the zoom from {app}", app = name)),
+        });
+    });
+    // SAFETY: a repeating timer on the main run loop; it stops itself.
+    unsafe { objc2_foundation::NSTimer::scheduledTimerWithTimeInterval_repeats_block(0.1, true, &block) };
+}
+
+/// ⌥⌘E: saves the kept measurements as a CSV file in the screenshot folder.
+pub(super) fn export_csv() {
+    let Some((csv, dir)) = SESSION.with(|s| {
+        let s = s.borrow();
+        let s = s.as_ref()?;
+        let rows: Vec<_> = s.items.iter().map(|(i, item)| (*i, item, &s.overlays[*i].measure)).collect();
+        (!rows.is_empty()).then(|| (crate::items::to_csv(&rows, s.settings.units), s.settings.screenshot_dir()))
+    }) else {
+        update(|s| s.toast(t!("Measure something first")));
+        return;
+    };
+    let path = dir.join(format!("PixlSnapz {}.csv", chrono_like_now()));
+    match std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&path, csv)) {
+        Ok(()) => update(|s| s.toast(t!("Measurements saved to {folder}", folder = dir.display()))),
+        Err(e) => {
+            tracing::warn!("saving {}: {e}", path.display());
+            update(|s| s.toast(t!("Could not save the measurements")));
+        }
+    }
+}
+
+/// ⇧N: a note at the pointer, or editing the note under it.
+pub(super) fn start_note() {
+    let mut field = None;
+    update(|s| {
+        let Some(p) = s.hover else { return };
+        let index = s.active;
+        let scale = s.overlays[index].scale;
+        let hit = s.hit_test(index, p).filter(|t| t.grip == super::session::Grip::NoteMove);
+        let (edit, text) = match hit.and_then(|t| s.items.get(t.item).map(|(_, item)| (t.item, item))) {
+            Some((n, crate::items::Item::Note { x, y, text })) => {
+                (super::session::NoteEdit { index, x: *x, y: *y, item: Some(n) }, text.clone())
+            }
+            _ => (super::session::NoteEdit { index, x: p.x * scale, y: p.y * scale, item: None }, String::new()),
+        };
+        announce(&t!("Note"));
+        field = Some((text, NSPoint::new(edit.x / scale, edit.y / scale)));
+        s.note_edit = Some(edit);
+    });
+    if let Some((text, at)) = field {
+        super::naming::start(&text, Some(at), &t!("Note"));
+        // `start` set `naming`; the note stays set until the field closes.
+    }
+}
+
+/// Keeps the note typed (an empty one removes the note it edited).
+pub(super) fn keep_note(note: super::session::NoteEdit, text: &str) {
+    update(|s| {
+        let item = crate::items::Item::Note { x: note.x, y: note.y, text: text.to_string() };
+        match note.item.filter(|n| *n < s.items.len()) {
+            Some(n) if text.is_empty() => {
+                s.items.remove(n);
+            }
+            Some(n) => s.items[n].1 = item,
+            None if text.is_empty() => {}
+            None => s.items.push((note.index, item)),
+        }
+    });
 }
 
 /// Saves what is on screen as set `name` (nothing for an empty name).
@@ -301,14 +393,40 @@ pub(super) fn choose_overlay_image() {
         Some(image) => update(|s| {
             s.overlay_image = Some(image);
             let corner = s.last_area().map_or((0.0, 0.0), |(_, r)| (r.x0 as f64, r.y0 as f64));
-            (s.settings.overlay_x, s.settings.overlay_y) = corner;
-            s.settings.overlay_image = path;
+            s.settings.use_design_image(&path, corner);
             s.settings.overlay_visible = true;
             s.save_settings();
             s.toast(t!("Design overlay: ⇧I opacity, ⌘ arrows move, ⌘I to the pointer"));
         }),
         None => update(|s| s.toast(t!("Not an image"))),
     }
+}
+
+/// ⇧⌥I: the next of the design images used before, where it was placed.
+pub(super) fn next_overlay_image() {
+    update(|s| {
+        // The current place first, so it is kept.
+        s.settings.remember_design_image();
+        let Some(path) = s.settings.next_design_image() else {
+            s.toast(t!("Only one design image so far: ⌥I adds another"));
+            return;
+        };
+        match load_overlay_image(&path) {
+            Some(image) => {
+                s.overlay_image = Some(image);
+                s.settings.use_design_image(&path, (0.0, 0.0));
+                s.settings.overlay_visible = true;
+                let name =
+                    std::path::Path::new(&path).file_name().map_or(path.clone(), |n| n.to_string_lossy().into_owned());
+                s.toast(t!("Design overlay: {name}", name));
+            }
+            None => {
+                s.settings.overlay_recent.retain(|d| d.path != path);
+                s.toast(t!("Not an image"));
+            }
+        }
+        s.save_settings();
+    });
 }
 
 /// Renders `rect` (points) of `view` in export mode: the screenshot with the
@@ -425,6 +543,36 @@ pub(super) fn pin_area() {
     let image = objc2_app_kit::NSImage::initWithCGImage_size(objc2_app_kit::NSImage::alloc(), &image, size);
     crate::pins::pin(image, NSPoint::new(top_left.x + 12.0, top_left.y - 12.0), mtm);
     update(|s| s.toast(t!("Pinned: drag it anywhere, scroll to fade it, double-click to close it")));
+}
+
+/// ⇧B: the box under the pointer (or the last box) becomes a floating
+/// frame, which stays on screen after measuring.
+pub(super) fn float_area() {
+    let Some(mtm) = MainThreadMarker::new() else { return };
+    let found = SESSION.with(|s| {
+        let s = s.borrow();
+        let s = s.as_ref()?;
+        let under = s.hover_px().and_then(|(x, y)| s.area_under(s.active, x, y)).map(|(n, r)| (s.active, n, r));
+        let (i, n, r) = under.or_else(|| {
+            s.items.iter().enumerate().rev().find_map(|(n, (i, item))| match item {
+                crate::items::Item::Area(r) => Some((*i, n, *r)),
+                _ => None,
+            })
+        })?;
+        let o = &s.overlays[i];
+        let (pt, frame) = (o.rect_pt(r), o.window.frame());
+        let bottom = frame.origin.y + frame.size.height - pt.origin.y - pt.size.height;
+        Some((n, NSRect::new(NSPoint::new(frame.origin.x + pt.origin.x, bottom), pt.size)))
+    });
+    let Some((n, rect)) = found else {
+        update(|s| s.toast(t!("Draw a box to float first")));
+        return;
+    };
+    crate::frames::float(rect, mtm);
+    update(|s| {
+        s.items.remove(n);
+        s.toast(t!("Floating frame: drag its outline to move it, its corner to resize it"));
+    });
 }
 
 pub(super) fn png_of(image: &CGImage, r: PxRect) -> Option<Vec<u8>> {

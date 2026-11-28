@@ -13,6 +13,9 @@
 /* src/settings_window/mod.rs */
 "Add App…" = "App hinzufügen …";
 
+/* src/rulers.rs */
+"Add Synced Ruler" = "Synchronisiertes Lineal hinzufügen";
+
 /* src/settings_window/colors.rs */
 "Add the color to a new palette named" = "Die Farbe einer neuen Palette hinzufügen namens";
 
@@ -103,11 +106,17 @@
 /* src/overlay/draw.rs */
 "Click: copy color  ·  ⇧P format  ·  - + zoom  ·  Esc: cancel" = "Klick: Farbe kopieren  ·  ⇧P Format  ·  - + Zoom  ·  Esc: abbrechen";
 
+/* src/app/menu.rs, src/frames.rs */
+"Close All Frames" = "Alle Rahmen schließen";
+
 /* src/app/menu.rs, src/pins.rs */
 "Close All Pins" = "Alle angehefteten Bilder schließen";
 
 /* src/app/menu.rs */
 "Close All Rulers" = "Alle Lineale schließen";
+
+/* src/frames.rs */
+"Close Frame" = "Rahmen schließen";
 
 /* src/pins.rs */
 "Close Pin" = "Angeheftetes Bild schließen";
@@ -184,8 +193,14 @@
 /* src/overlay/actions.rs */
 "Could not read the text" = "Der Text konnte nicht gelesen werden";
 
+/* src/overlay/actions.rs */
+"Could not read the zoom from {app}" = "Zoom aus {app} nicht lesbar";
+
 /* src/settings_window/colors.rs */
 "Could not rename the palette" = "Die Palette konnte nicht umbenannt werden";
+
+/* src/overlay/actions.rs */
+"Could not save the measurements" = "Messungen konnten nicht gesichert werden";
 
 /* src/settings_window/colors.rs */
 "Could not save the palette" = "Die Palette konnte nicht gesichert werden";
@@ -233,10 +248,16 @@
 "Design overlay: {look}" = "Design-Overlay: {look}";
 
 /* src/overlay/actions.rs */
+"Design overlay: {name}" = "Design-Overlay: {name}";
+
+/* src/overlay/actions.rs */
 "Design overlay: ⇧I opacity, ⌘ arrows move, ⌘I to the pointer" = "Design-Overlay: ⇧I Deckkraft, ⌘ Pfeile verschieben, ⌘I zum Zeiger";
 
 /* src/app/menu.rs */
 "Design Zoom" = "Design-Zoom";
+
+/* src/overlay/actions.rs */
+"Design zoom from {app}: {zoom}%" = "Design-Zoom aus {app}: {zoom} %";
 
 /* src/settings_window/mod.rs */
 "Design zoom:" = "Design-Zoom:";
@@ -247,10 +268,16 @@
 /* src/color.rs */
 "Deuteranopia (green-blind)" = "Deuteranopie (grünblind)";
 
+/* src/overlay/session.rs */
+"Device frame: off" = "Geräterahmen: aus";
+
+/* src/overlay/session.rs */
+"Device frame: {name} (click keeps it as a box)" = "Geräterahmen: {name} (Klick behält ihn als Fläche)";
+
 /* src/units.rs */
 "diameter" = "Durchmesser";
 
-/* src/overlay/keys.rs */
+/* src/settings.rs */
 "difference" = "Differenz";
 
 /* macos/intents/Intents.swift */
@@ -270,6 +297,9 @@
 
 /* src/overlay/actions.rs */
 "Draw a box around what to pin first" = "Zuerst einen Bereich um das Anzuheftende ziehen";
+
+/* src/overlay/actions.rs */
+"Draw a box to float first" = "Zuerst eine Fläche zum Schweben aufziehen";
 
 /* src/settings_window/mod.rs */
 "Draw the measurements into screenshots" = "Messungen in Bildschirmfotos einzeichnen";
@@ -291,6 +321,12 @@
 
 /* src/settings_window/colors.rs */
 "Export…" = "Exportieren …";
+
+/* src/frames.rs */
+"Floating frame, {size}" = "Schwebender Rahmen, {size}";
+
+/* src/overlay/actions.rs */
+"Floating frame: drag its outline to move it, its corner to resize it" = "Schwebender Rahmen: Rand ziehen zum Verschieben, Ecke zum Ändern der Größe";
 
 /* src/settings_window/colors.rs */
 "Format:" = "Format:";
@@ -318,6 +354,12 @@
 
 /* src/settings_window/mod.rs */
 "Grid (O while measuring):" = "Raster (O beim Messen):";
+
+/* src/frames.rs */
+"Grid: 8 pt" = "Raster: 8 pt";
+
+/* src/frames.rs */
+"Grid: Thirds" = "Raster: Drittel";
 
 /* src/overlay/keys.rs */
 "Grid: {name}" = "Raster: {name}";
@@ -427,6 +469,9 @@
 /* src/overlay/keys.rs */
 "Measurements in screenshots" = "Messungen in Bildschirmfotos";
 
+/* src/overlay/actions.rs */
+"Measurements saved to {folder}" = "Messungen gesichert in {folder}";
+
 /* src/overlay/mod.rs, src/settings_window/mod.rs */
 "Measuring" = "Messen";
 
@@ -447,6 +492,9 @@
 
 /* src/settings_window/colors.rs */
 "Move Up" = "Nach oben";
+
+/* src/settings.rs */
+"multiply" = "multiplizieren";
 
 /* src/app/menu.rs */
 "New Horizontal Ruler" = "Neues waagerechtes Lineal";
@@ -484,6 +532,9 @@
 /* src/settings_window/mod.rs */
 "None" = "Keins";
 
+/* src/settings.rs */
+"normal" = "normal";
+
 /* src/color.rs */
 "Normal vision" = "Normales Sehen";
 
@@ -493,6 +544,9 @@
 /* src/overlay/actions.rs */
 "Not an image" = "Kein Bild";
 
+/* src/overlay/actions.rs */
+"Note" = "Notiz";
+
 /* src/overlay/keys.rs */
 "Nothing to restore" = "Nichts wiederherzustellen";
 
@@ -501,6 +555,9 @@
 
 /* src/app/menu.rs, src/app/mod.rs */
 "OK" = "OK";
+
+/* src/overlay/actions.rs */
+"Only one design image so far: ⌥I adds another" = "Bisher nur ein Designbild: ⌥I fügt eines hinzu";
 
 /* src/settings_window/mod.rs */
 "Open Settings File" = "Einstellungsdatei öffnen";
@@ -522,6 +579,9 @@
 
 /* src/overlay/session.rs */
 "Origin set: positions are measured from here (0 clears it)" = "Ursprung gesetzt: Positionen werden ab hier gemessen (0 entfernt ihn)";
+
+/* src/settings.rs */
+"overlay" = "ineinanderkopieren";
 
 /* src/settings_window/colors.rs */
 "Palette" = "Palette";
@@ -586,6 +646,9 @@
 /* src/units.rs */
 "radius" = "Radius";
 
+/* src/app/menu.rs */
+"Read from Figma or Sketch" = "Aus Figma oder Sketch lesen";
+
 /* src/overlay/actions.rs */
 "Reading the text…" = "Text wird gelesen …";
 
@@ -606,6 +669,9 @@
 
 /* src/overlay/keys.rs */
 "Restored {n} items" = "{n} Elemente wiederhergestellt";
+
+/* src/overlay/draw.rs */
+"Return: keep note  ·  Esc: cancel" = "Return: Notiz behalten  ·  Esc: abbrechen";
 
 /* src/overlay/draw.rs */
 "Return: save  ·  Esc: cancel" = "Return: sichern  ·  Esc: abbrechen";
@@ -631,7 +697,7 @@
 /* src/settings_window/colors.rs */
 "Save the recent colors as a palette named" = "Die letzten Farben als Palette sichern namens";
 
-/* src/overlay/actions.rs, src/overlay/draw.rs, src/overlay/naming.rs */
+/* src/overlay/actions.rs, src/overlay/draw.rs */
 "Save these measurements and guides as" = "Diese Messungen und Hilfslinien sichern als";
 
 /* src/settings_window/mod.rs */
@@ -740,7 +806,13 @@
 "Still reading: the first time can take up to a minute" = "Liest noch: beim ersten Mal kann es bis zu einer Minute dauern";
 
 /* src/rulers.rs */
+"Stop Syncing" = "Nicht mehr synchronisieren";
+
+/* src/rulers.rs */
 "Straighten" = "Gerade ausrichten";
+
+/* src/rulers.rs */
+"synced" = "synchronisiert";
 
 /* macos/intents/Intents.swift */
 "The name of a set saved with ⇧S while measuring." = "Der Name eines Sets, das beim Messen mit ⇧S gesichert wurde.";
@@ -789,6 +861,9 @@
 
 /* src/settings.rs */
 "Very High" = "Sehr hoch";
+
+/* src/overlay/draw.rs */
+"W device frames  ·  ⇧N note  ·  ⇧B floating frame  ·  ⌥⌘E save as CSV  ·  ⇧⌥I next design image" = "W Geräterahmen  ·  ⇧N Notiz  ·  ⇧B schwebender Rahmen  ·  ⌥⌘E als CSV sichern  ·  ⇧⌥I nächstes Designbild";
 
 /* src/settings.rs */
 "Yellow" = "Gelb";

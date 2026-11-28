@@ -6,9 +6,10 @@
 //! to turn it by 1° (⇧: 15°, ⌃: 0.1°), R to turn it 90°, and ⌫ to close it.
 //! With ⌃, moving it or dragging its end snaps to window edges. Its menu
 //! adds marks at 1/4, 1/3, 1/2, 2/3, 3/4, and the golden ratio, and a dark
-//! look for dark backgrounds. A line
-//! follows the pointer along each ruler, with its position. Rulers are saved
-//! in `rulers.toml` and come back at launch.
+//! look for dark backgrounds, and Add Synced Ruler opens a second ruler that
+//! keeps the same length and angle as this one. A line follows the pointer
+//! along each ruler, with its position. Rulers are saved in `rulers.toml`
+//! and come back at launch.
 
 use std::cell::{Cell, RefCell};
 use std::ptr::NonNull;
@@ -143,7 +144,18 @@ pub struct RulerLook {
     /// Light ticks on a dark body, for dark backgrounds.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub dark: bool,
+    /// Synced rulers share a link number (0 for none): changing the length
+    /// or angle of one changes them all.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub link: u32,
 }
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
+/// The colors that tell groups of synced rulers apart, by link number.
+const LINK_COLORS: [(f64, f64, f64); 4] = [(0.0, 0.48, 1.0), (1.0, 0.18, 0.47), (0.2, 0.7, 0.3), (0.95, 0.6, 0.0)];
 
 /// A ruler as saved.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
@@ -393,6 +405,9 @@ define_class!(
                 }
             }
             self.set_screen_geometry(g);
+            if !matches!(gesture, Gesture::Move { .. }) {
+                self.sync_others();
+            }
         }
 
         #[unsafe(method(mouseUp:))]
@@ -483,7 +498,11 @@ define_class!(
             let g = self.view_geometry();
             let length = position_text(g.length, &scale, settings.units);
             let angle = crate::geometry::format_angle(g.angle);
-            Some(NSString::from_str(&t!("Ruler, {length} long, at {angle}", length, angle)))
+            let mut label = t!("Ruler, {length} long, at {angle}", length, angle);
+            if self.ivars().look.get().link != 0 {
+                label = format!("{label}, {}", t!("synced"));
+            }
+            Some(NSString::from_str(&label))
         }
 
         /// The pointer's position along it, when it is over the ruler.
@@ -536,6 +555,8 @@ const CLOSE: isize = 2;
 const STRAIGHTEN: isize = 3;
 const MARKS_TAG: isize = 4;
 const DARK: isize = 5;
+const SYNC_ADD: isize = 6;
+const UNSYNC: isize = 7;
 const UNITS_BASE: isize = 100;
 
 impl RulerView {
@@ -589,6 +610,7 @@ impl RulerView {
         if let Some(mut g) = self.screen_geometry() {
             g.angle = normalize_angle(g.angle + by, step);
             self.set_screen_geometry(g);
+            self.sync_others();
             // Kept on the screen, which the turned ruler may run off.
             if let Some(window) = self.window() {
                 let frame = window.constrainFrameRect_toScreen(window.frame(), window.screen().as_deref());
@@ -653,6 +675,15 @@ impl RulerView {
         NSColor::colorWithWhite_alpha(if look.dark { 0.7 } else { 0.3 }, 0.6).setStroke();
         body.setLineWidth(1.0);
         body.stroke();
+        // Synced: a colored stripe along the edge without ticks.
+        if look.link != 0 {
+            let (r, g, b) = LINK_COLORS[(look.link as usize - 1) % LINK_COLORS.len()];
+            NSColor::colorWithSRGBRed_green_blue_alpha(r, g, b, 1.0).setFill();
+            NSBezierPath::fillRect(NSRect::new(
+                NSPoint::new(4.0, THICKNESS - 4.0),
+                NSSize::new((length - 8.0).max(0.0), 3.0),
+            ));
+        }
 
         let ink = NSColor::colorWithWhite_alpha(if look.dark { 0.92 } else { 0.15 }, 1.0);
         let path = NSBezierPath::bezierPath();
@@ -775,6 +806,11 @@ impl RulerView {
         add(&menu, n!("Show Marks"), MARKS_TAG, look.marks);
         add(&menu, n!("Dark Ruler"), DARK, look.dark);
         menu.addItem(&NSMenuItem::separatorItem(mtm));
+        add(&menu, n!("Add Synced Ruler"), SYNC_ADD, false);
+        if look.link != 0 {
+            add(&menu, n!("Stop Syncing"), UNSYNC, false);
+        }
+        menu.addItem(&NSMenuItem::separatorItem(mtm));
         let units = Settings::load().units;
         for (i, u) in Units::ALL.iter().enumerate() {
             add(&menu, u.name(), UNITS_BASE + i as isize, *u == units);
@@ -804,6 +840,28 @@ impl RulerView {
                 self.setNeedsDisplay(true);
                 save();
             }
+            SYNC_ADD => {
+                let Some(g) = self.screen_geometry() else { return };
+                let mut look = self.ivars().look.get();
+                if look.link == 0 {
+                    look.link = unused_link();
+                    self.ivars().look.set(look);
+                    self.setNeedsDisplay(true);
+                }
+                // Beside this one, on the side away from its ticks.
+                let (nx, ny) = g.normal();
+                let gap = THICKNESS + 16.0;
+                let copy = RulerGeometry { start: (g.start.0 + nx * gap, g.start.1 + ny * gap), ..g };
+                open(copy, look, self.mtm());
+                save();
+            }
+            UNSYNC => {
+                let mut look = self.ivars().look.get();
+                look.link = 0;
+                self.ivars().look.set(look);
+                self.setNeedsDisplay(true);
+                save();
+            }
             CLOSE => {
                 window.close();
                 let closed = Retained::as_ptr(&window).cast::<AnyObject>();
@@ -821,6 +879,39 @@ impl RulerView {
             _ => {}
         }
     }
+}
+
+impl RulerView {
+    /// Gives the rulers synced with this one its length and angle (each
+    /// keeps its own place).
+    fn sync_others(&self) {
+        let link = self.ivars().look.get().link;
+        if link == 0 {
+            return;
+        }
+        let (length, angle) = (self.ivars().length.get(), self.ivars().angle.get());
+        for view in views() {
+            if std::ptr::eq(&*view, self) || view.ivars().look.get().link != link {
+                continue;
+            }
+            if let Some(mut g) = view.screen_geometry() {
+                g.length = length;
+                g.angle = angle;
+                view.set_screen_geometry(g);
+            }
+        }
+    }
+}
+
+/// The open rulers' views.
+fn views() -> Vec<Retained<RulerView>> {
+    RULERS.with(|r| r.borrow().iter().filter_map(|panel| panel.contentView()?.downcast::<RulerView>().ok()).collect())
+}
+
+/// A link number no open ruler uses.
+fn unused_link() -> u32 {
+    let used: Vec<u32> = views().iter().map(|v| v.ivars().look.get().link).collect();
+    (1..).find(|n| !used.contains(n)).unwrap_or(1)
 }
 
 fn text_attributes(font: &NSFont, color: &NSColor) -> Retained<NSDictionary<NSString, AnyObject>> {
@@ -1125,7 +1216,7 @@ mod tests {
         assert_eq!(old.rulers[1].geometry().bounds(0.0), (10.0, 20.0, 34.0, 300.0));
 
         let g = RulerGeometry { start: (12.5, 40.0), length: 250.0, angle: 30.0 };
-        let look = RulerLook { marks: true, dark: false };
+        let look = RulerLook { marks: true, dark: false, link: 2 };
         let saved = SavedRulers { rulers: vec![SavedRuler::from_geometry(g, look)] };
         let text = toml::to_string(&saved).unwrap();
         assert!(!text.contains("vertical") && !text.contains("width"), "{text}");
@@ -1134,7 +1225,7 @@ mod tests {
         saved.save_to(&path).unwrap();
         assert_eq!(SavedRulers::load_from(&path).rulers[0].geometry(), g);
         assert_eq!(SavedRulers::load_from(&path).rulers[0].look, look);
-        assert!(text.contains("marks = true") && !text.contains("dark"), "{text}");
+        assert!(text.contains("marks = true") && text.contains("link = 2") && !text.contains("dark"), "{text}");
         // Snapping: each axis to its nearest line within reach.
         assert_eq!(snap_to_lines((103.0, 50.0), &[100.0, 110.0], &[70.0], 8.0), (100.0, 50.0));
         assert_eq!(snap_to_lines((106.0, 64.0), &[100.0, 110.0], &[70.0], 8.0), (110.0, 70.0));

@@ -46,7 +46,8 @@
     <ul>
       <li><strong>The screen while you measure:</strong> PixlSnapz takes a picture of each display when you start measuring (and again a few times a second in live mode), keeps it in memory to find edges and colors, and lets it go when you stop. Nothing of it is saved unless you ask.</li>
       <li><strong>Screenshots you save:</strong> &#8984;S saves the last area as a PNG in the folder you choose in Settings (the Desktop unless you change it), and &#8679;&#8984;C copies it to the clipboard. &#8984;E saves it in <code>~/Library/Caches/PixlSnapz</code> and opens it in CleanShotZ, if you have it.</li>
-      <li><strong>Settings and saved work:</strong> your settings, the measurements of your last session (for R), saved measurement sets, recent colors, palettes, and open rulers are kept as small text files in <code>~/Library/Application Support/PixlSnapz</code>. They hold sizes, positions, and color codes, never pictures of your screen.</li>
+      <li><strong>Settings and saved work:</strong> your settings, the measurements and notes of your last session (for R), saved measurement sets, recent colors, palettes, open rulers, floating frames, and the paths of the design images you used are kept as small text files in <code>~/Library/Application Support/PixlSnapz</code>. They hold sizes, positions, notes, and color codes, never pictures of your screen.</li>
+      <li><strong>Exported measurements:</strong> &#8997;&#8984;E saves the measurements on screen as a CSV file in your screenshot folder, only when you ask.</li>
       <li><strong>Text recognition and pins:</strong> &#8997;&#8984;C reads the text in a box with Apple&#8217;s built-in Vision framework, on your Mac, and copies it; nothing is sent anywhere for it. &#8984;P pins a box as a picture that stays in memory until you close it.</li>
       <li><strong>The clipboard:</strong> sizes, colors, and contrast ratios are copied to the clipboard only when you ask.</li>
       <li><strong>No log file:</strong> PixlSnapz writes no log to disk.</li>
@@ -62,7 +63,7 @@
     <p>macOS asks you before PixlSnapz can use each of these, and PixlSnapz uses them only for the features that need them:</p>
     <ul>
       <li><strong>Screen Recording:</strong> to see the pixels on screen while you measure.</li>
-      <li><strong>Accessibility:</strong> only if you turn on Snap to Buttons and Fields in Settings, to find where the button or field under the pointer is. Without it, PixlSnapz still measures and snaps to windows.</li>
+      <li><strong>Accessibility:</strong> only if you turn on Snap to Buttons and Fields in Settings, to find the button or field under the pointer and its name, or Read from Figma or Sketch in the Design Zoom menu, to read the zoom those apps show. Nothing it reads is saved or sent anywhere. Without it, PixlSnapz still measures and snaps to windows.</li>
     </ul>
     <p>PixlSnapz does not use the microphone, the camera, or Input Monitoring. Hold to measure reads only whether modifier keys are down, which needs no permission.</p>
 
